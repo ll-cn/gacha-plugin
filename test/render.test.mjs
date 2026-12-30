@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { sandbox, banners } from './fixture.mjs'
 import sharp from 'sharp'
 
@@ -78,6 +81,54 @@ test('真实渲染抽卡、卡池、记录和帮助模板', { skip: !process.env
     t.diagnostic(`${format} ${width}×${height}`)
     assert.equal(format, 'jpeg')
     assert.ok(width > 200 && height > 100)
+  }
+})
+
+test('本地立绘失效时单抽回到普通卡面，十连不留下空登场区', {
+  skip: !process.env.GACHA_RENDER_TEST
+}, async () => {
+  const { root, load, save } = sandbox()
+  const { renderTemplate } = await load('model/browser.js')
+  const { TPL_WISH } = await load('model/render.js')
+  save('broken.png', 'invalid')
+  const missing = pathToFileURL(join(root, 'missing.png')).href
+  const broken = pathToFileURL(join(root, 'broken.png')).href
+  const item = { ...cards[0], star: '★★★★★', src: broken, splash: missing }
+  for (const count of [1, 10]) {
+    const image = await renderTemplate('gw-wish', {
+      tplFile: TPL_WISH, cssZoom: 1, total: count, single: count === 1 ? item : null,
+      rows: [{ items: Array(count).fill(item), splash: item }]
+    })
+    const { height } = await sharp(image).metadata()
+    assert.ok(height < (count === 1 ? 710 : 600), '不应保留空立绘区域')
+  }
+})
+
+test('Chrome 兜底截图在 2 倍和 3 倍下完整显示十连，无多余白边', {
+  skip: !process.env.GACHA_RENDER_TEST || !process.env.GACHA_CHROME
+}, async (t) => {
+  const { root, load, save } = sandbox()
+  // 只有整页截图再裁白边的路径能暴露容器外的误绘，不能让 Shotium 代替它。
+  const dir = 'node_modules/@pixel.js/shotium'
+  mkdirSync(join(root, dir), { recursive: true })
+  save(dir + '/package.json', { main: 'index.cjs' })
+  save(dir + '/index.cjs', "throw new Error('force Chrome fallback')")
+  const { renderTemplate } = await load('model/browser.js')
+  const { TPL_WISH } = await load('model/render.js')
+  const items = cards.slice(0, 10).map((item, i) => ({ ...item, isUp: i === 0, star: '★'.repeat(item.rank) }))
+  for (const cssZoom of [2, 3]) {
+    const image = await renderTemplate('gw-wish', {
+      tplFile: TPL_WISH, cssZoom, poolLabel: '角色池', drawLabel: '十连',
+      upText: '测试角色', total: items.length, rows: [{ items }]
+    })
+    const { width, height } = await sharp(image).metadata()
+    t.diagnostic(`Chrome 十连 ${width}×${height}`)
+    assert.equal(width, (10 * 120 + 9 * 9 + 2 * 26) * cssZoom, '十张卡片、九处间隔与两侧内边距应完整保留')
+    // 用边缘颜色检查留白，不绑定字体、卡片宽度或操作系统。
+    for (const [left, top] of [[width - 10, 0], [0, height - 10]]) {
+      const pixels = await sharp(image).extract({ left, top, width: 10, height: 10 }).raw().toBuffer()
+      assert.ok(pixels.every((channel) => channel < 200), '十连图右侧或底部出现白边')
+    }
   }
 })
 

@@ -38,7 +38,7 @@
       letter-spacing: .3px;
     }
     .bar .pool { color: #ffd27a; font-weight: 600; font-size: 14px; }
-    .bar .up { margin-left: 12px; font-size: 12px; color: #bfa887; }
+    .bar .up-name { margin-left: 12px; font-size: 12px; color: #bfa887; }
     .bar .right { flex: none; color: #d9b77c; }
 
     /* ---------------- 抽卡卡条 ---------------- */
@@ -119,6 +119,7 @@
       object-position: 50% 50%;
       filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .35));
     }
+    .tag img.art + .fallback { display: none; }
     .tag .art.fallback {
       display: flex;
       align-items: center;
@@ -182,7 +183,7 @@
     }
 
     /* UP 折角 */
-    .up {
+    .frame > .up-corner {
       position: absolute;
       top: 9%;
       right: 0;
@@ -297,14 +298,15 @@
   <div id="container">
     <div class="bar">
       <div class="left">
-        <span class="pool">{{poolLabel}}</span>{{if drawLabel}} · {{drawLabel}}{{/if}}{{if upText}}<span class="up">{{upText}}</span>{{/if}}
+        <span class="pool">{{poolLabel}}</span>{{if drawLabel}} · {{drawLabel}}{{/if}}{{if upText}}<span class="up-name">{{upText}}</span>{{/if}}
       </div>
       <div class="right">{{if pity}}{{pity}}{{/if}}</div>
     </div>
 
     {{if single && single.splash}}
     <div class="splash" style="height:600px">
-      <img class="art" src="{{single.splash}}" alt="{{single.name}}" />
+      <img class="art" src="{{single.splash}}" alt="{{single.name}}" data-card="{{single.src}}"
+           onerror="if (this.dataset.card) { this.src = this.dataset.card; delete this.dataset.card } else { this.parentElement.style.height = '150px'; this.remove() }" />
       <div class="veil"></div>
       <div class="info">
         {{if single.elColor}}<span class="el" style="background:{{single.elColor}}">{{single.element}}</span>{{/if}}
@@ -323,10 +325,9 @@
           <div class="frame">
             <div class="tag">
               {{if item.src}}
-                <img class="art" src="{{item.src}}" alt="{{item.name}}" />
-              {{else}}
-                <div class="art fallback">{{item.name.slice(0, 1)}}</div>
+                <img class="art" src="{{item.src}}" alt="{{item.name}}" onerror="this.remove()" />
               {{/if}}
+              <div class="art fallback">{{item.name.slice(0, 1)}}</div>
               <div class="scrim"></div>
               {{if item.pity}}<div class="pity">{{item.pity}} 抽</div>{{/if}}
               <div class="bottom">
@@ -334,7 +335,7 @@
                 <span class="stars">{{item.star}}</span>
               </div>
             </div>
-            {{if item.isUp}}<div class="up"></div>{{/if}}
+            {{if item.isUp}}<div class="up-corner"></div>{{/if}}
           </div>
         </div>
         {{/each}}
@@ -342,7 +343,7 @@
 
       {{if row.splash}}
       <div class="splash">
-        <img class="art" src="{{row.splash.splash}}" alt="{{row.splash.name}}" />
+        <img class="art" src="{{row.splash.splash}}" alt="{{row.splash.name}}" onerror="this.parentElement.remove()" />
         <div class="veil"></div>
         <div class="info">
           {{if row.splash.elColor}}<span class="el" style="background:{{row.splash.elColor}}">{{row.splash.element}}</span>{{/if}}
