@@ -1,7 +1,7 @@
 {
   "name": "gacha-plugin",
-  "version": "1.5.5",
-  "description": "原神模拟抽卡（ALemonJS 版）：角色/武器/常驻池，保底定轨、抽卡记录与欧皇榜",
+  "version": "0.0.1",
+  "description": "原神模拟抽卡",
   "author": "ll-cn",
   "license": "MIT",
   "type": "module",
@@ -20,12 +20,14 @@
     "resources",
     "app",
     "index.js",
-    "config",
-    "README.md"
+    "guoba",
+    "README.md",
+    "guoba.support.js"
   ],
   "dependencies": {
     "art-template": "^4.13.2",
-    "sharp": "^0.35.0"
+    "sharp": "^0.35.0",
+    "yaml": "^2.9.1"
   },
   "optionalDependencies": {
     "@pixel.js/shotium": "^0.12.4"
@@ -50,5 +52,15 @@
   "bugs": {
     "url": "https://github.com/ll-cn/gacha-plugin/issues"
   },
-  "homepage": "https://github.com/ll-cn/gacha-plugin#readme"
+  "homepage": "https://github.com/ll-cn/gacha-plugin#readme",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs"
+  },
+  "overrides": {
+    "lvyjs": {
+      "typescript": "7.0.2"
+    }
+  },
+  "gitHead": "a5bbaa6d2f2f05181dd702d5143cf3f04ccfbfd4"
 }

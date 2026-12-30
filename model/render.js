@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -132,7 +133,12 @@ const externalTargets = []
 /** 注册一个外部渲染后端：fn(name, payload) => 图片 Buffer / 路径 */
 export function registerRenderTarget(label, fn) {
   if (typeof fn !== 'function') return
-  externalTargets.push({ label, call: fn })
+  const target = { label, call: fn }
+  externalTargets.push(target)
+  return () => {
+    const index = externalTargets.indexOf(target)
+    if (index !== -1) externalTargets.splice(index, 1)
+  }
 }
 
 /**
@@ -186,7 +192,7 @@ export async function renderTo(tplFile, name, data) {
 
   const payload = {
     tplFile,
-    saveId: `${name}-${Date.now()}`,
+    saveId: `${name}-${randomUUID()}`,
     quality: CONFIG.jpegQuality,
     cssZoom: CONFIG.imageScale,
     versionHtml: versionHtml(),
@@ -218,7 +224,7 @@ export async function renderTo(tplFile, name, data) {
         img = await shot(t)
       }
     }
-    if (img) return toImage(img)
+    if (img) return t.target ? toImage(img) : img
     log('warn', `渲染入口 ${t.label} 未出图（${name}）`)
   }
 

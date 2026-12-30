@@ -18,9 +18,15 @@ function load() {
   if (db) return db
   try {
     const obj = JSON.parse(fs.readFileSync(FILE, 'utf8'))
-    db = obj && typeof obj === 'object' && obj.players ? obj : emptyDb()
+    if (!obj?.players || typeof obj.players !== 'object' || Array.isArray(obj.players)) {
+      throw new Error('缺少有效的 players 字段')
+    }
+    db = obj
   } catch (err) {
-    if (err?.code !== 'ENOENT') log('warn', `抽卡记录读取失败，已重置：${err?.message ?? err}`)
+    // 只有新安装才建立空档，读取异常时不能让下一次抽卡覆盖原文件。
+    if (err?.code !== 'ENOENT') {
+      throw new Error(`抽卡记录读取失败，已保留原文件：${err.message}`, { cause: err })
+    }
     db = emptyDb()
   }
   return db

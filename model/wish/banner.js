@@ -22,6 +22,8 @@ export const POOLS = {
 let data = null
 let refreshing = null
 let timer = null
+let startup = null
+let started = false
 
 function emptyData() {
   return { updated: 0, version: '', banners: {}, history: [] }
@@ -342,17 +344,26 @@ export function rangeText(banner) {
 
 /** 启动定时刷新 */
 export function startScheduler() {
-  if (timer) return
+  if (started) return
+  started = true
   const minutes = CONFIG.refreshMinutes
-  setTimeout(() => {
+  startup = setTimeout(() => {
     refreshBanners().catch(err => log('warn', `启动刷新卡池失败：${err?.message ?? err}`))
   }, 8000)
+  startup.unref?.()
   if (!minutes || minutes <= 0) return
   timer = setInterval(() => {
     refreshBanners().catch(err => log('warn', `定时刷新卡池失败：${err?.message ?? err}`))
   }, minutes * 60000)
   if (typeof timer.unref === 'function') timer.unref()
   log('info', `卡池定时刷新已开启：每 ${minutes} 分钟`)
+}
+
+export function stopScheduler() {
+  clearTimeout(startup)
+  clearInterval(timer)
+  startup = timer = null
+  started = false
 }
 
 /** 抽卡前确保卡池可用，过期时静默刷新一次 */
@@ -372,5 +383,3 @@ export function bannerInfo() {
     history: (store.history || []).length
   }
 }
-
-loadBanners()

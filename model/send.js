@@ -47,11 +47,19 @@ export async function sendImages(e, imgs) {
   return last
 }
 
-/** 从 sendMsg / e.reply 的返回值里取消息 id（不同适配器结构不一样） */export function msgIdOf(res) {
+/** 从 sendMsg / e.reply 的返回值里取消息 id（不同适配器结构不一样） */
+export function msgIdOf(res) {
   if (!res) return null
   if (Array.isArray(res)) return msgIdOf(res[0])
   if (typeof res === 'number' || typeof res === 'string') return res
   return res.message_id ?? res.msg_id ?? res.data?.message_id ?? null
+}
+
+const pendingRecalls = new Set()
+
+export function cancelRecalls() {
+  for (const timer of pendingRecalls) clearTimeout(timer)
+  pendingRecalls.clear()
 }
 
 /**
@@ -64,15 +72,20 @@ export function recallLater(e, res, seconds) {
   if (!id || !(sec > 0)) return false
 
   const timer = setTimeout(async () => {
+    pendingRecalls.delete(timer)
     try {
-      if (e?.group?.recallMsg) await e.group.recallMsg(id)
-      else if (e?.friend?.recallMsg) await e.friend.recallMsg(id)
-      else return
+      const target = e?.group?.recallMsg ? e.group : e?.friend
+      if (!target?.recallMsg) return
+      if (await target.recallMsg(id) === false) {
+        log('warn', '平台拒绝撤回抽卡结果')
+        return
+      }
       log('mark', `没出金，已撤回抽卡结果（${sec} 秒）`)
     } catch (err) {
       log('warn', `撤回抽卡结果失败（多半是机器人不是管理员）：${err?.message ?? err}`)
     }
   }, sec * 1000)
+  pendingRecalls.add(timer)
   timer?.unref?.()
   return true
 }
