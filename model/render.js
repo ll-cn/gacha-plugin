@@ -132,7 +132,12 @@ const externalTargets = []
 /** 注册一个外部渲染后端：fn(name, payload) => 图片 Buffer / 路径 */
 export function registerRenderTarget(label, fn) {
   if (typeof fn !== 'function') return
-  externalTargets.push({ label, call: fn })
+  const target = { label, call: fn }
+  externalTargets.push(target)
+  return () => {
+    const index = externalTargets.indexOf(target)
+    if (index !== -1) externalTargets.splice(index, 1)
+  }
 }
 
 /**

@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { startScheduler } from './model/wish/banner.js'
 
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
 const APP_DIR = path.join(PLUGIN_DIR, 'app')
@@ -29,9 +28,9 @@ function migrateOldData() {
     try {
       fs.mkdirSync(path.dirname(target), { recursive: true })
       fs.cpSync(old, target, { recursive: true })
-      logger?.mark?.(`[抽卡插件] 已从 ${name} 迁移抽卡数据（记录 / 卡池）`)
+      globalThis.logger?.mark?.(`[抽卡插件] 已从 ${name} 迁移抽卡数据（记录 / 卡池）`)
     } catch (err) {
-      logger?.warn?.(`[抽卡插件] 迁移抽卡数据失败：${err?.message ?? err}`)
+      globalThis.logger?.warn?.(`[抽卡插件] 迁移抽卡数据失败：${err?.message ?? err}`)
     }
     return
   }
@@ -39,11 +38,14 @@ function migrateOldData() {
 
 migrateOldData()
 
+// 迁移完成后模型才能读取历史卡池和角色缓存。
+const { startScheduler } = await import('./model/wish/banner.js')
+
 let files = []
 try {
   files = fs.readdirSync(APP_DIR).filter(f => f.endsWith('.js'))
 } catch (err) {
-  logger?.error?.(`[抽卡插件] 读取 app 目录失败：${APP_DIR} —— ${err?.message ?? err}`)
+  globalThis.logger?.error?.(`[抽卡插件] 读取 app 目录失败：${APP_DIR} —— ${err?.message ?? err}`)
 }
 
 const results = await Promise.allSettled(
@@ -55,21 +57,21 @@ files.forEach((file, i) => {
   const name = file.replace(/\.js$/, '')
   const r = results[i]
   if (r.status !== 'fulfilled') {
-    logger?.error?.(`[抽卡插件] 载入插件失败：${file}`)
-    logger?.error?.(r.reason)
+    globalThis.logger?.error?.(`[抽卡插件] 载入插件失败：${file}`)
+    globalThis.logger?.error?.(r.reason)
     return
   }
   const mod = r.value ?? {}
   const cls = mod.default ?? mod[Object.keys(mod)[0]]
   if (typeof cls === 'function') apps[name] = cls
-  else logger?.warn?.(`[抽卡插件] ${file} 里没有找到插件类，已跳过`)
+  else globalThis.logger?.warn?.(`[抽卡插件] ${file} 里没有找到插件类，已跳过`)
 })
 
 /** 卡池后台同步（app 里的几个文件负责指令） */
 try {
   startScheduler()
 } catch (err) {
-  logger?.warn?.(`[抽卡插件] 卡池定时刷新启动失败：${err?.message ?? err}`)
+  globalThis.logger?.warn?.(`[抽卡插件] 卡池定时刷新启动失败：${err?.message ?? err}`)
 }
 
 export { apps }

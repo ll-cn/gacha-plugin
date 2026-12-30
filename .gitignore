@@ -1,2 +1,6 @@
 data/
 config/config.yaml
+
+node_modules/
+.lvy/
+logs/
