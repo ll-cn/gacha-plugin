@@ -10,9 +10,12 @@ import { sandbox, banners } from './fixture.mjs'
 
 test('按钮均能命中本插件，保留抽卡池子、记录筛选和页码，私聊没有排行', async () => {
   const { load } = sandbox()
-  const { drawButtons, recordButtons, menuButtons, bannerButtons } = await load('model/features/buttons.js')
+  const { drawButtons, recordButtons, menuButtons, bannerButtons, shortcuts, weaponButtons } = await load('model/features/buttons.js')
   const rules = Object.values(await load('model/commands.js')).flatMap((p) => p.rule)
-  const layouts = [bannerButtons(Object.values(banners))]
+  const layouts = [
+    bannerButtons(Object.values(banners)), ...Object.values(shortcuts),
+    weaponButtons(['护摩之杖', '若水']), drawButtons('char1', true)
+  ]
   for (const [id, suffix] of Object.entries({ char1: '', char2: '池2', weapon: '武器', standard: '常驻' })) {
     const rows = drawButtons(id)
     assert.deepEqual(
@@ -171,6 +174,7 @@ test('QQ 群聊和私聊真实出图、原生键盘、同一回复 ID', { skip: 
       '/祈愿十连',
       '/祈愿百连',
       '/祈愿卡池',
+      '/祈愿定轨',
       '/祈愿记录五星2',
       '/祈愿统计',
       '/祈愿帮助',
@@ -186,7 +190,7 @@ test('QQ 群聊和私聊真实出图、原生键盘、同一回复 ID', { skip: 
         pool: 'char1',
         rank: 5
       }))
-      async function send(command) {
+      async function send(command, expectText = false) {
         const event = (privateChat ? app.events.privateMessage : app.events.groupMessage)(
           { platform: 'qq-bot', text: command, userId: user, groupId: 'g', botId: 'local', messageId: 'm' + ++id },
           { IsMaster: true }
@@ -194,9 +198,25 @@ test('QQ 群聊和私聊真实出图、原生键盘、同一回复 ID', { skip: 
         const result = await app.dispatch(event)
         assert.deepEqual(result.errors, [])
         assert.equal(requests.length, 1, command)
-        assert.equal(uploads.length, 1, command)
         const body = requests.pop()
+        if (expectText) {
+          assert.equal(uploads.length, 0)
+          const content = body.content || body.markdown?.content
+          assert.ok(content?.trim(), '文字按钮消息缺正文')
+          assert.equal(body.msg_id, event.MessageId)
+          const actions = body.keyboard.content.rows.flatMap(r => r.buttons.map(b => b.action))
+          assert.ok(actions.every(a => a.type === 2 && a.enter && a.data.startsWith('/祈愿')))
+          return { content, commands: actions.map(a => a.data) }
+        }
+        assert.equal(uploads.length, 1, command)
         assert.equal(body.msg_type, 7)
+        if (/^\/祈愿(单抽|十连|百连|定轨|欧皇榜)/.test(command)) {
+          assert.ok(body.content?.trim(), '图片缺少气泡正文 ' + command)
+          assert.doesNotMatch(body.content, /已垫|定轨值 0|角色池 ·/)
+        }
+        if (command === '/祈愿百连') assert.match(body.content, /五星.*四星/)
+        if (command === '/祈愿定轨') assert.match(body.content, /请选择/)
+        if (/卡池|帮助|记录/.test(command)) assert.ok(!body.content?.trim())
         assert.equal(body.media.file_info, 'uploaded')
         assert.equal(body.msg_id, event.MessageId)
         const actions = body.keyboard.content.rows.flatMap((r) => r.buttons.map((b) => b.action))
@@ -217,6 +237,24 @@ test('QQ 群聊和私聊真实出图、原生键盘、同一回复 ID', { skip: 
         assert.equal(player.pools.char2.total, 11)
         assert.equal(player.pools.char1.total, 45)
         assert.equal(player.daily.count, 2)
+      }
+      if (text === '/祈愿定轨') {
+        const choose = cmds.find(c => c === '/祈愿定轨测试武器')
+        assert.ok(choose)
+        player.pools.weapon = { picked: '旧武器', fate: 1, total: 35 }
+        const ask = await send(choose, true)
+        assert.match(ask.content, /60 秒/)
+        const cancelled = await send(ask.commands[1], true)
+        assert.match(cancelled.content, /已取消/)
+        assert.equal(player.pools.weapon.fate, 1)
+        const again = await send(choose, true)
+        const done = await send(again.commands[0], true)
+        assert.match(done.content, /已定轨/)
+        assert.equal(player.pools.weapon.picked, '测试武器')
+        assert.equal(player.pools.weapon.fate, 0)
+        assert.equal(player.daily.count, 0)
+        await send(done.commands[0])
+        assert.equal(player.pools.weapon.total, 36)
       }
       if (text === '/祈愿记录五星2') {
         const next = cmds.find((c) => c === '/祈愿记录五星3')
@@ -259,7 +297,7 @@ test('图片上传失败只回退当前结果，文字仍带按钮且不重复�
   assert.deepEqual(result.errors, [])
   assert.equal(result.messages.length, 2)
   assert.match(result.messages[1].text, /武器池/)
-  assert.ok(result.messages[1].commands.includes('/祈愿十连武器'))
+  assert.deepEqual(result.messages[1].commands, ['/祈愿记录', '/祈愿统计', '/祈愿卡池'])
   const player = getPlayer('group', 'user')
   assert.equal(player.total, 1)
   assert.equal(player.daily.count, 1)
@@ -311,8 +349,8 @@ test('帮助图和文字提示指令唯一可用，记录翻页与实际页码�
   for (const page of [1, 2, 3]) {
     await record({ ...e, msg: '/祈愿记录五星' + page })
     const cmd = page < 3 ? '/祈愿记录五星' + (page + 1) : '/祈愿记录'
-    assert.ok(data.hint.includes('「' + cmd + '」'))
-    assert.ok(text.includes(data.hint))
+    assert.equal(data.hint, '')
+    assert.ok(text.includes('「' + cmd + '」'))
     assert.ok(rows.includes(cmd))
   }
 })
@@ -333,6 +371,34 @@ test('武器名有歧义时只提示完整指令，不重置定轨值', async ()
   assert.deepEqual(p, before)
   assert.match(replies[0], /\/祈愿定轨测试剑\n\/祈愿定轨测试弓/)
   await pick({ ...e, msg: '/祈愿定轨测试剑' })
+  assert.deepEqual(p, before)
+  const confirm = replies[1].match(/\/祈愿定轨确认[a-f0-9]+/)[0]
+  await pick({ ...e, msg: confirm })
   assert.equal(p.pools.weapon.picked, '测试剑')
   assert.equal(p.pools.weapon.fate, 0)
+})
+
+test('仅明确拒绝图文组合时把说明移入图片，保留键盘且正文不重复', async () => {
+  const { load } = sandbox()
+  const { sendCard } = await load('lib/presentation/cardReply.js')
+  const calls = []
+  const message = {
+    send: async ({ format }) => {
+      calls.push(format.value)
+      return calls.length === 1
+        ? [{ code: ResultCode.Fail, media: { stage: 'prepare', reason: 'MESSAGE_COMBINATION_UNSUPPORTED' } }]
+        : [{ code: ResultCode.Ok }]
+    }
+  }
+  const rows = [[['记录', '/祈愿记录']]]
+  let renders = 0
+  await sendCard({ MessageId: 'm' }, message, [Buffer.from('original')], rows, '备用', '剩余 3 次', rows, async () => {
+    renders++
+    return Buffer.from('updated')
+  })
+  assert.equal(renders, 1)
+  assert.equal(calls.length, 2)
+  assert.match(JSON.stringify(calls[0]), /剩余 3 次/)
+  assert.match(JSON.stringify(calls[1]), /BT.group/)
+  assert.doesNotMatch(JSON.stringify(calls[1]), /剩余 3 次/)
 })

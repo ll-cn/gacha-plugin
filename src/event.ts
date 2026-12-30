@@ -67,31 +67,37 @@ export function createContext(event: Events['message.create' | 'private.message.
     isMaster: event.IsMaster === true || Boolean(isMaster?.(String(event.UserId ?? ''), event.Platform)),
     sender: { role, user_id: String(event.UserId ?? ''), nickname: String(event.UserName ?? '') },
     singleAttachment: event.Platform === 'qq-bot',
-    sendCard: async (images: Buffer[], rows: [string, string][][], fallback: string) => {
-      const receipts = await sendCard(event, message, images, rows, fallback)
-      return { message_id: pickId(receipts) }
+    supportsButtons: typeof Format.createButtonGroup === 'function',
+    sendCard: async (
+      images: Buffer[], rows: [string, string][][], fallback: string, caption = '', fallbackRows = rows,
+      withCaption?: () => Promise<Buffer | null>
+    ) => {
+      const receipts = await sendCard(event, message, images, rows, fallback, caption, fallbackRows, withCaption)
+      const ids = receipts.map(pickId).filter(Boolean)
+      return ids.length > 1 ? ids.map(message_id => ({ message_id })) : { message_id: ids[0] }
     },
     reply: sendRaw
   }
 
+  const recallMsg = async (id: string) => {
+    if (!id) return false
+    const res = await message.delete({ messageId: String(id) })
+    const one = Array.isArray(res) ? res[0] : res
+    return one?.code === ResultCode.Ok || String(one?.code) === 'Ok'
+  }
   if (isGroup) {
     return {
       ...e,
       group: {
         group_id: e.group_id,
         sendMsg: sendRaw,
-        recallMsg: async (id: string) => {
-          if (!id) return false
-          const res = await message.delete({ messageId: String(id) })
-          const one = Array.isArray(res) ? res[0] : res
-          return one?.code === ResultCode.Ok || String(one?.code) === 'Ok'
-        },
+        recallMsg,
         // alemon 没有群成员列表接口，欧皇榜只能显示 QQ 号
         getMemberMap: async () => new Map()
       }
     }
   }
-  return { ...e, friend: { user_id: e.user_id, sendMsg: sendRaw } }
+  return { ...e, friend: { user_id: e.user_id, sendMsg: sendRaw, recallMsg } }
 }
 
 export { log }

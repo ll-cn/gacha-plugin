@@ -3,10 +3,10 @@ import { POOLS } from '../../wish/banner.js'
 import { groupPlayers, getPlayer } from '../../wish/store.js'
 import { SPLIT, shortTime } from '../../wish/format.js'
 import { TPL_RECORD } from '../../render.js'
-import { replyCard } from '../../card.js'
-import { menuButtons, recordButtons } from '../buttons.js'
+import { replyCard, replyText } from '../../card.js'
+import { menuButtons, recordButtons, shortcuts } from '../buttons.js'
 
-import { leaderboard, statistics } from './service.js'
+import { leaderboard, statistics, personalRank, comparison } from './service.js'
 
 /** 抽卡记录：默认最近 20 条四星及以上，带「五星」只看金 */
 export async function record(e) {
@@ -19,7 +19,7 @@ export async function record(e) {
 
   const list = only5 ? player.stars5.slice().reverse() : player.records.slice().reverse()
   if (!list.length) {
-    await e.reply(only5 ? '还没有出过五星，发「/祈愿」试试吧～' : '还没有抽卡记录，发「/祈愿」开抽～')
+    await replyText(e, only5 ? '还没有出过五星。' : '还没有抽卡记录。', only5 ? shortcuts.noGold : shortcuts.start, '发送「/祈愿帮助」查看玩法。')
     return true
   }
 
@@ -67,7 +67,7 @@ export async function record(e) {
   await replyCard(e, {
     template: TPL_RECORD,
     name: 'gw-record',
-    data,
+    data: (_, hasButtons) => hasButtons ? { ...data, hint: '' } : data,
     buttons: recordButtons(e.isGroup, only5, cur, totalPage),
     fallback: lines.join('\n')
   })
@@ -81,7 +81,7 @@ export async function stat(e) {
   const stats = statistics(player)
 
   if (!stats) {
-    await e.reply('还没有抽卡记录，发「/祈愿」开抽～')
+    await replyText(e, '还没有抽卡记录，首次祈愿后即可查看统计。', shortcuts.noStats, '发送「/祈愿帮助」查看玩法。')
     return true
   }
 
@@ -128,6 +128,7 @@ export async function stat(e) {
     template: TPL_RECORD,
     name: 'gw-record',
     data,
+    caption: comparison(player, e.isGroup ? groupPlayers(e.group_id) : null),
     buttons: menuButtons('stat', e.isGroup),
     fallback: lines.join('\n')
   })
@@ -138,16 +139,17 @@ export async function stat(e) {
 export async function rank(e) {
   loadConfig()
   if (!e.isGroup) {
-    await e.reply('欧皇榜只能在群里看哦～')
+    await replyText(e, '欧皇榜只能在群里看哦～', shortcuts.privateRank)
     return true
   }
 
   const ranked = leaderboard(groupPlayers(e.group_id))
   if (!ranked.length) {
-    await e.reply('本群暂无人上榜，满 20 抽且出过五星即可上榜。发「/祈愿」参与排行吧～')
+    await replyText(e, '本群暂无人上榜，满 20 抽且出过五星即可上榜。', shortcuts.emptyRank, '发送「/祈愿帮助」查看玩法。')
     return true
   }
 
+  const caption = personalRank(ranked, getPlayer(e.group_id, e.user_id))
   const names = new Map()
   try {
     const map = await e.group.getMemberMap()
@@ -157,7 +159,7 @@ export async function rank(e) {
   }
 
   const medals = ['🥇', '🥈', '🥉']
-  const rows = ranked.map((r, i) => ({
+  const rows = ranked.slice(0, 10).map((r, i) => ({
     medal: medals[i] || '',
     no: `${i + 1}.`,
     who: names.get(String(r.uid)) || r.uid,
@@ -185,6 +187,7 @@ export async function rank(e) {
     template: TPL_RECORD,
     name: 'gw-record',
     data,
+    caption,
     buttons: menuButtons('rank', e.isGroup),
     fallback: lines.join('\n')
   })

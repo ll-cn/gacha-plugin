@@ -26,12 +26,16 @@ export async function sendCard(
   message: Message,
   images: Buffer[],
   rows: Rows,
-  fallback: string
+  fallback: string,
+  caption = '',
+  fallbackRows: Rows = rows,
+  withCaption?: () => Promise<Buffer | null>
 ): ReturnType<Message['send']> {
   const send = (format: Format) => message.send({ format, replyId: event.MessageId })
-  const picture = () => {
+  const picture = (body = caption) => {
     const format = Format.create()
     for (const image of images) format.addImage(image)
+    if (body) format.addText(body)
     return format
   }
   // 仅确认未投递时允许重试。超时、部分成功和未知回执均保留原结果。
@@ -58,10 +62,10 @@ export async function sendCard(
       const receipts = []
       for (const image of images.slice(0, -1)) {
         const page = await send(Format.create().addImage(image))
-        if (rejected(page)) return send(withButtons(Format.create().addText(fallback), rows))
+        if (rejected(page)) return [...receipts, ...await sendCard(event, message, [], fallbackRows, fallback)]
         receipts.push(...page)
       }
-      const last = await sendCard(event, message, images.slice(-1), rows, fallback)
+      const last = await sendCard(event, message, images.slice(-1), rows, fallback, caption, fallbackRows, withCaption)
       return [...receipts, ...last]
     }
     if (
@@ -71,11 +75,19 @@ export async function sendCard(
         )
       )
     ) {
+      if (caption && results.some(item => item.media?.reason === 'MESSAGE_COMBINATION_UNSUPPORTED')) {
+        const last = await withCaption?.()
+        if (last?.length) {
+          const keyed = await send(withButtons(Format.create().addImage(last), rows))
+          if (!rejected(keyed)) return keyed
+        }
+      }
       const plain = await send(picture().addText('\n' + commands))
       if (!rejected(plain)) return plain
     }
   }
-  const text = await send(withButtons(Format.create().addText(fallback), rows))
+  const text = await send(withButtons(Format.create().addText(fallback), fallbackRows))
   if (!rejected(text)) return text
-  return send(Format.create().addText(fallback + '\n' + commands))
+  const shortcuts = fallbackRows.flat().map(([, cmd]) => cmd).filter(cmd => !fallback.includes(cmd))
+  return send(Format.create().addText([fallback, ...shortcuts].join('\n')))
 }

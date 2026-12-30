@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTestApp } from 'alemonjs/testing'
-import { sandbox } from './fixture.mjs'
+import { sandbox, banners } from './fixture.mjs'
 
 test('ALemonJS 注册、群聊与私聊、权限、命令冲突和卸载', async (t) => {
   const app = createTestApp()
@@ -183,7 +183,39 @@ async function checkCommands(t, legacy) {
     ['祈愿卡池更新', /权限/],
     ['抽卡记录 抽卡统计 抽卡历史 抽卡HELP 抽卡分析 抽卡链接 抽卡更新 卡池历史 卡池详情 来一发试试 单抽出金了 抽卡真难', null]
   ]
+  // 从实际按钮布局取指令，在两套宿主入口分别验证结果与落库池子。
+  const buttons = await load('model/features/buttons.js')
+  const layouts = [
+    ...Object.values(buttons.shortcuts),
+    buttons.bannerButtons(Object.values(banners)),
+    buttons.weaponButtons(['测试武器']),
+    ...Object.keys(banners).map(pool => buttons.drawButtons(pool, true))
+  ]
+  for (const group of [true, false]) {
+    for (const mode of ['help', 'stat', 'rank']) layouts.push(buttons.menuButtons(mode, group))
+    for (const gold of [true, false]) {
+      for (const page of [1, 2, 3]) layouts.push(buttons.recordButtons(group, gold, page, 3))
+    }
+  }
+  const commands = new Set(layouts.flat(2).map(([, command]) => command))
+  const expectedButtons = new Map([
+    ['/祈愿定轨测试武器', /已定轨/], ['/祈愿定轨', /定轨测试武器/],
+    ['/祈愿统计', /统计/], ['/祈愿卡池', /当前卡池/],
+    ['/祈愿帮助', /祈愿统计/], ['/祈愿欧皇榜', /20 抽/]
+  ])
+  for (const [suffix, pool] of Object.entries({ '': 'char1', 池2: 'char2', 武器: 'weapon', 常驻: 'standard' })) {
+    expectedButtons.set('/祈愿单抽' + suffix, [pool, 1])
+    expectedButtons.set('/祈愿十连' + suffix, [pool, 10])
+  }
+  t.diagnostic('每个宿主回放 ' + commands.size + ' 种快捷指令')
   for (const host of ['alemon', 'yunzai']) {
+    for (const cmd of commands) {
+      const expected = /^\/祈愿记录(五星)?\d*$/.test(cmd)
+        ? (cmd.includes('五星') ? /没有出过五星/ : /没有抽卡记录/)
+        : expectedButtons.get(cmd)
+      assert.ok(expected, cmd)
+      await run(host, cmd, expected)
+    }
     for (const prefix of ['/', '#', '＃', '／', '']) {
       for (const [names, expected] of cases) {
         for (const name of names.split(' ')) {

@@ -50,7 +50,7 @@ export async function help(e) {
         cls: 'dps',
         items: [
           { icon: artwork('role.png'), cmd: '/祈愿卡池', desc: '当期四个卡池一览' },
-          { icon: artwork('weapon.png'), cmd: '/祈愿定轨苍耀', desc: '换成当期武器名，重新定轨清零' },
+          { icon: artwork('weapon.png'), cmd: '/祈愿定轨', desc: '选择当期武器，切换前确认清零' },
           { icon: artwork('paimon.png'), cmd: '/祈愿卡池更新', desc: '手动同步卡池（主人 / 群管）' }
         ]
       },

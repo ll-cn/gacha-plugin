@@ -50,7 +50,7 @@ test('同一玩家并发不透支，主人不限次，群之间独立', async ()
   const replies = []
   const e = { msg: '#十连', user_id: 'u', group_id: 'g', reply: (msg) => replies.push(msg) }
   await Promise.all(Array.from({ length: 8 }, () => ten(e)))
-  assert.equal(replies.filter((msg) => msg.includes('用完')).length, 7)
+  assert.equal(replies.filter((msg) => msg.includes('次抽卡机会用完')).length, 7)
   assert.equal(getPlayer('g', 'u').total, 10)
   await ten({ ...e, group_id: 'other' })
   await hundred({ ...e, msg: '#抽卡百连', isMaster: true })

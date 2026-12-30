@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html { zoom: {{cssZoom}}; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #container {
+    width: 780px; padding: 28px; color: #ffedc8; text-align: center;
+    background: radial-gradient(ellipse at 50% 0,#546587 0,transparent 72%),
+                linear-gradient(150deg,#1d2945,#141c31 70%);
+  }
+  header { display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 20px; letter-spacing: 5px; }
+  header:before,header:after { content: ''; width: 110px; height: 1px; background: linear-gradient(90deg,transparent,#e3c38b); }
+  header:after { transform: rotate(180deg); }
+  h1 { font: bold 43px/1.65 "Songti SC", "Noto Serif CJK SC", serif; letter-spacing: 5px; }
+  main { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin: 13px 0 25px; }
+  article {
+    width: 348px; border: 3px solid #c4b599; border-radius: 26px 6px;
+    background: linear-gradient(155deg,#fffaf0,#eadcc3); color: #3d3540;
+    overflow: hidden; padding-bottom: 18px;
+  }
+  .chosen { border-color: #ffdf85; box-shadow: 0 0 22px #ffc65455; }
+  .art { position: relative; height: 248px; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 44%,#ffe6a8,#bd8050 54%,#76543f); }
+  .art:before,.art:after { content:''; position:absolute; width:172px; height:172px; border:1px solid #ffe9a480; transform:rotate(45deg); }
+  .art:after { width:212px; height:212px; border-radius:50%; }
+  img { width: 206px; height: 206px; object-fit: contain; filter: drop-shadow(0 10px 7px #46200a66); z-index: 1; }
+  .fallback { font: bold 88px "Songti SC",serif; color: #6c4333; }
+  img + .fallback { display:none; }
+  .tag { position:absolute; left:0; top:16px; font-size:18px; background:#293651; color:#fff1cb; padding:5px 18px; border-radius:0 24px 24px 0; z-index:2; }
+  .chosen .tag { background:#fff0b4; color:#664324; font-weight:bold; }
+  .stars { position:absolute; bottom:4px; color:#ffe792; letter-spacing:3px; text-shadow:0 1px 4px #74401d; font-size:26px; z-index:1; }
+  h2 { font-size:26px; margin:15px 8px 4px; }
+  p { font-size:18px; color:#80664d; }
+  footer { display:flex; align-items:center; justify-content:center; gap:14px; font-size:22px; }
+  .point { width:19px; height:19px; border:2px solid #d5bb91; transform:rotate(45deg); }
+  .lit { background:#ffe09c; box-shadow:0 0 12px #ffc55299; }
+  small { display:block; color:#bcc7df; margin-top:16px; font-size:17px; }
+</style>
+</head>
+<body>
+<div id="container">
+  <header>{{title}}</header>
+  <h1>神铸定轨</h1>
+  <main>
+    {{each weapons w}}
+    <article class="{{if w.name === picked}}chosen{{/if}}">
+      <div class="art">
+        <span class="tag">{{if w.name === picked}}已定轨{{else}}{{source}} UP{{/if}}</span>
+        {{if w.src}}<img src="{{w.src}}" alt="{{w.name}}" onerror="this.remove()">{{/if}}
+        <div class="fallback">{{w.name.slice(0,1)}}</div>
+        <div class="stars">★★★★★</div>
+      </div>
+      <h2>{{w.name}}</h2>
+      <p>{{w.element || '武器'}}</p>
+    </article>
+    {{/each}}
+  </main>
+    {{if bubbleHint}}
+    <div style="white-space:pre-line;text-align:center;font-size:18px;line-height:1.6;padding:12px;color:#ffeac2;background:#25344e">{{bubbleHint}}</div>
+    {{/if}}
+  <footer>
+    {{if !picked}}尚未定轨 · {{/if}}定轨值 {{fate}} / 2
+    <i class="point {{if fate >= 1}}lit{{/if}}"></i><i class="point {{if fate >= 2}}lit{{/if}}"></i>
+  </footer>
+  <small>{{if fate >= 2 && picked}}下一件五星必为定轨武器{{else}}获得其他五星武器时，定轨值增加 1 点{{/if}}</small>
+</div>
+</body>
+</html>

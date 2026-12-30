@@ -13,6 +13,7 @@ export const RES_DIR = path.join(__dirname, '..', 'resources')
 export const TPL_WISH = path.join(RES_DIR, 'wish.html')
 export const TPL_BANNER = path.join(RES_DIR, 'banner.html')
 export const TPL_RECORD = path.join(RES_DIR, 'record.html')
+export const TPL_PATH = path.join(RES_DIR, 'path.html')
 export const TPL_HELP = path.join(RES_DIR, 'help.html')
 
 export const PLUGIN_ROOT = path.dirname(RES_DIR)
@@ -24,6 +25,7 @@ export function missingTplList() {
     [TPL_WISH, 'resources/wish.html'],
     [TPL_BANNER, 'resources/banner.html'],
     [TPL_RECORD, 'resources/record.html'],
+    [TPL_PATH, 'resources/path.html'],
     [TPL_HELP, 'resources/help.html']
   ]
     .filter(([p]) => {

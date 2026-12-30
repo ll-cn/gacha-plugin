@@ -115,6 +115,7 @@ test('Miao-Yunzai 基类、模板、Puppeteer 截图、群聊与私聊组合回�
       for (const msg of [
         '/祈愿单抽池2',
         '/祈愿武器',
+        '/祈愿定轨',
         '/祈愿卡池',
         '/祈愿帮助',
         '/祈愿记录五星',
@@ -139,11 +140,33 @@ test('Miao-Yunzai 基类、模板、Puppeteer 截图、群聊与私聊组合回�
           assert.deepEqual(again.action, { type: 2, enter: true, data: again.callback })
           const result = await invoke(again.action.data, group)
           assert.equal(result[0].type, 'image')
-          assert.equal(result[1].type, 'button')
+          assert.equal(typeof result[1], 'string')
+          assert.equal(result[2].type, 'button')
           assert.equal(p.pools.char2.total, 11)
         }
         if (msg === '/祈愿记录五星') assert.ok(cmds.includes('/祈愿记录五星2'))
-        const images = reply.slice(0, -1)
+        const images = reply.filter(part => part.type === 'image')
+        const captions = reply.filter(part => typeof part === 'string')
+        if (/单抽|武器|定轨|百连/.test(msg)) assert.equal(captions.length, 1, msg)
+        if (/帮助|卡池|记录|欧皇榜/.test(msg)) assert.equal(captions.length, 0, msg)
+        if (msg === '/祈愿定轨') {
+          const choose = cmds.find(c => c === '/祈愿定轨测试武器')
+          assert.ok(choose)
+          p.pools.weapon.picked = '旧武器'
+          p.pools.weapon.fate = 1
+          const [prompt, choices] = await invoke(choose, group)
+          assert.match(prompt, /60 秒/)
+          const [cancelled] = await invoke(choices.data[0][1].action.data, group)
+          assert.match(cancelled, /已取消/)
+          assert.equal(p.pools.weapon.fate, 1)
+          const [, again] = await invoke(choose, group)
+          const [done, next] = await invoke(again.data[0][0].callback, group)
+          assert.match(done, /已定轨/)
+          assert.equal(p.pools.weapon.fate, 0)
+          assert.equal(p.pools.weapon.picked, '测试武器')
+          await invoke(next.data[0][0].action.data, group)
+          assert.equal(p.pools.weapon.total, 11)
+        }
         assert.equal(images.length, msg === '/祈愿百连' ? 10 : 1)
         for (const image of images) {
           assert.equal(image.type, 'image')

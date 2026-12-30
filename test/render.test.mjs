@@ -28,7 +28,9 @@ test('百连分十张图，任一页渲染失败时仅回退一次完整文字',
   })
   await sendResult(e, result)
   assert.equal(replies.length, 1)
-  assert.equal(replies[0].length, 10)
+  assert.equal(replies[0].filter(Buffer.isBuffer).length, 10)
+  assert.match(replies[0].at(-1), /五星 10 件 · 四星 0 件 · 五星 UP 10 件/)
+  assert.doesNotMatch(replies[0].at(-1), /百连|百次祈愿/)
   assert.deepEqual(
     labels,
     Array.from({ length: 10 }, (_, i) => `百连 ${i + 1}/10`)
@@ -52,7 +54,7 @@ test('真实渲染抽卡、卡池、记录和帮助模板', { skip: !process.env
   const { getPlayer } = await load('model/wish/store.js')
   getPlayer('g', 'u').pools.char1 = { total: 22, star5: 1 }
   const images = []
-  const e = { user_id: 'u', group_id: 'g', reply: (img) => images.push(img) }
+  const e = { user_id: 'u', group_id: 'g', reply: (img) => images.push(...[img].flat().filter(Buffer.isBuffer)) }
   t.after(registerRenderTarget('local', renderTemplate))
   // 固定时间让两次首图同时命中相同模板和毫秒，验证临时文件隔离。
   const now = Date.now()
@@ -160,4 +162,39 @@ test('无五星默认 30 秒后按回执 ID 撤回，五星保留，卸载清理
   assert.equal(pending.size, 1)
   lifecycle.onDispose()
   assert.equal(pending.size, 0)
+})
+
+test('云崽百连全部拒收仅回退一次文字，回执不明或部分成功不重发', async t => {
+  const { load, save } = sandbox()
+  save('config/config.yaml', 'textOnly: false\nhundredDraw: true\nrecallNoGold: 0\n')
+  const { registerRenderTarget } = await load('model/render.js')
+  const { hundred } = await load('model/features/gacha/handlers.js')
+  const { getPlayer } = await load('model/wish/store.js')
+  t.after(registerRenderTarget('test', () => Buffer.from('image')))
+  for (const mode of ['rejected', 'timeout', 'unknown', 'partial']) {
+    let pages = 0
+    const texts = []
+    const e = {
+      msg: '/祈愿百连', user_id: mode, group_id: 'g', isGroup: true,
+      reply(payload) {
+        if (typeof payload === 'string') return texts.push(payload)
+        if (Buffer.isBuffer(payload)) {
+          pages++
+          return mode === 'partial' && pages === 1
+        }
+        if (payload.length === 10) {
+          if (mode === 'timeout') throw new Error('timeout')
+          if (mode === 'unknown') return undefined
+        }
+        return false
+      }
+    }
+    await hundred(e)
+    const player = getPlayer('g', mode)
+    assert.equal(player.daily.count, 1)
+    assert.equal(player.pools.char1.total, 100)
+    assert.equal(pages, ['timeout', 'unknown'].includes(mode) ? 0 : 10)
+    assert.equal(texts.length, mode === 'rejected' ? 1 : 0)
+    if (texts.length) assert.match(texts[0], /100 连/)
+  }
 })
