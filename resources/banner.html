@@ -156,7 +156,7 @@
           {{each pool.items item}}
           <div class="av r{{item.rank}}">
             <div class="pic">
-              {{if item.src}}<img src="{{item.src}}" alt="{{item.name}}" />{{else}}{{item.name.slice(0, 1)}}{{/if}}
+              {{if item.src}}<img src="{{item.src}}" alt="{{item.name}}" onerror="this.parentElement.textContent = this.alt.slice(0, 1)" />{{else}}{{item.name.slice(0, 1)}}{{/if}}
             </div>
             <div class="txt">
               <div class="cn">{{item.name}}</div>

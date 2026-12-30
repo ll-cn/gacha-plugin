@@ -116,8 +116,8 @@ async function runBrowser(exe, args, env) {
   await execFileAsync(exe, args, { timeout: 60000, windowsHide: true, ...(env ? { env } : {}) })
 }
 
-/** 用无头浏览器把 html 截成图片（窗口按 2 倍宽度开，避免 zoom 后被裁） */
-async function shot(htmlFile, outFile) {
+/** 使用整页截图，窗口必须容纳缩放后的完整卡片。 */
+async function shot(htmlFile, outFile, zoom) {
   const list = goodBrowser ? [goodBrowser] : browserCandidates().filter(p => !badBrowsers.has(p))
   if (!list.length) {
     throw new Error(
@@ -134,8 +134,8 @@ async function shot(htmlFile, outFile) {
     '--disable-dev-shm-usage',
     '--allow-file-access-from-files',
     '--force-device-scale-factor=1',
-    // 视口要明显大于内容宽度（模板 html{zoom:2}，十连约 2550、百连更宽），否则右侧会被裁
-    '--window-size=3600,9000',
+    // 十连原宽 1333px，3 倍时为 3999px。预留边距，截图后裁白边。
+    `--window-size=${Math.max(3600, Math.ceil(1400 * zoom))},9000`,
     `--screenshot=${outFile}`,
     pathToFileURL(htmlFile).href
   ]
@@ -260,6 +260,39 @@ async function polish(img, quality) {
   }
 }
 
+// Shotium 不执行页面脚本。缓存的本地素材可能已被移走或损坏，
+// 在套用模板之前去掉失效地址，沿用模板原有的无图布局。
+async function checkArtwork(payload) {
+  if (!payload.rows && !payload.pools) return payload
+  const checked = new Map()
+  const source = url => {
+    if (!url?.startsWith('file:')) return url
+    if (!checked.has(url)) {
+      checked.set(url, (async () => {
+        try {
+          await require('sharp')(fileURLToPath(url)).metadata()
+          return url
+        } catch {
+          return ''
+        }
+      })())
+    }
+    return checked.get(url)
+  }
+  const card = async item => ({ ...item, src: await source(item.src) })
+  const data = { ...payload }
+  if (data.single) data.single = { ...await card(data.single), splash: await source(data.single.splash) }
+  if (data.rows) data.rows = await Promise.all(data.rows.map(async row => ({
+    ...row,
+    items: await Promise.all(row.items.map(card)),
+    splash: await source(row.splash?.splash) ? row.splash : null
+  })))
+  if (data.pools) data.pools = await Promise.all(data.pools.map(async pool => (
+    pool.items ? { ...pool, items: await Promise.all(pool.items.map(card)) } : pool
+  )))
+  return data
+}
+
 /**
  * 渲染一个模板出图。
  * payload 里的 tplFile / cssZoom / versionHtml 等字段与云崽渲染器一致。
@@ -271,7 +304,7 @@ export async function renderTemplate(name, payload) {
   const rendered = template.render(html, {
     cssZoom: payload.cssZoom ?? 2,
     versionHtml: payload.versionHtml ?? '',
-    ...payload
+    ...await checkArtwork(payload)
   })
 
   fs.mkdirSync(TMP, { recursive: true })
@@ -290,7 +323,7 @@ export async function renderTemplate(name, payload) {
 
     // ② 浏览器无头截图兜底
     const sharp = require('sharp')
-    await shot(htmlFile, pngFile)
+    await shot(htmlFile, pngFile, payload.cssZoom ?? 2)
     const img = await sharp(pngFile).trim({ background: '#ffffff', threshold: 6 }).toBuffer()
     return await polish(img, payload.quality ?? 90)
   } finally {
