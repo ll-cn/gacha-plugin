@@ -15,7 +15,7 @@ test('ALemonJS 仅采纳群事件中的管理身份，并保留框架识别的�
     throw new Error('offline')
   })
   let id = 0
-  async function send(meta, privateChat = false, text = '#卡池更新') {
+  async function send(meta, privateChat = false, text = '/祈愿卡池更新') {
     const event = privateChat ? app.events.privateMessage : app.events.groupMessage
     const result = await app.dispatch(event({ text }, { UserId: 'role-' + ++id, MessageId: String(id), ...meta }))
     assert.deepEqual(result.errors, [])
@@ -27,7 +27,7 @@ test('ALemonJS 仅采纳群事件中的管理身份，并保留框架识别的�
   assert.match((await send({ Role: 'member', IsAdmin: true }))[0], /权限/)
   assert.match((await send({ Role: 'admin' }, true))[0], /权限/)
   assert.match((await send({ Role: 'admin' }, false, '#抽卡插件更新'))[0], /主人/)
-  assert.match((await send({ IsMaster: true }, false, '#百连'))[0], /100 连/)
+  assert.match((await send({ IsMaster: true }, false, '/祈愿百连'))[0], /100 连/)
 })
 
 test('ALemonJS 整批拒收后逐张补发，部分成功不会重发整批', async (t) => {
@@ -36,7 +36,7 @@ test('ALemonJS 整批拒收后逐张补发，部分成功不会重发整批', as
   const { load } = sandbox()
   const { createContext } = await load('lib/event.js')
   const { sendImages } = await load('model/send.js')
-  const event = app.events.groupMessage({ text: '#百连' })
+  const event = app.events.groupMessage({ text: '/祈愿百连' })
   const success = { code: ResultCode.Ok, data: { id: 'receipt' } }
   const failed = { code: 4000, message: 'rejected' }
   app.actions.on('media.resource.capabilities', () => [{ code: ResultCode.Ok, data: {} }])

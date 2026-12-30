@@ -1,4 +1,5 @@
 import { type Events, Format, ResultCode, useMessage, isMaster } from 'alemonjs'
+import { sendCard } from './presentation/cardReply'
 import { log } from '../model/log.js'
 
 /** 从 message.send 的返回值里挖出消息 id（各平台结构不同） */
@@ -65,6 +66,11 @@ export function createContext(event: Events['message.create' | 'private.message.
     supportsForward: false,
     isMaster: event.IsMaster === true || Boolean(isMaster?.(String(event.UserId ?? ''), event.Platform)),
     sender: { role, user_id: String(event.UserId ?? ''), nickname: String(event.UserName ?? '') },
+    singleAttachment: event.Platform === 'qq-bot',
+    sendCard: async (images: Buffer[], rows: [string, string][][], fallback: string) => {
+      const receipts = await sendCard(event, message, images, rows, fallback)
+      return { message_id: pickId(receipts) }
+    },
     reply: sendRaw
   }
 

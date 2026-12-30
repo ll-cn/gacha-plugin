@@ -20,7 +20,7 @@ export async function hundred(e) {
   loadConfig()
   // 开关只管普通群友，机器人主人随时可以百连
   if (!CONFIG.hundredDraw && !e.isMaster) {
-    await e.reply('#抽卡百连 还没开启。')
+    await e.reply('/祈愿百连 还没开启。')
     return true
   }
   return draw(e, 100)
@@ -32,22 +32,18 @@ export async function hundred(e) {
  */
 export async function draw(e, count) {
   loadConfig()
-  const word =
-    String(e.msg || '')
-      .replace(/^[#＃]?/, '')
-      .match(/^(抽卡百连|百连|抽卡|十连|单抽|抽一次|来一发|来十连)/)?.[1] || ''
-  const { rest, poolId } = parseArgs(e.msg, word)
+  const { rest, poolId } = parseArgs(e.msg)
+
+  if (isWeaponPool(poolId) && rest.includes('定轨')) {
+    await e.reply('想定轨请直接发「/祈愿定轨苍耀」这种写法，武器名写全就行')
+    return true
+  }
 
   // 每日次数只限制普通群友，机器人主人不限（单抽 / 十连 / 百连都一样）
   const limit = e.isMaster ? 0 : CONFIG.dailyLimit
   const limitMessage = `今天的 ${limit} 次抽卡机会用完啦，明天再来～`
   if (limitReached(e.group_id, e.user_id, limit)) {
     await e.reply(limitMessage)
-    return true
-  }
-
-  if (isWeaponPool(poolId) && /定轨/.test(rest)) {
-    await e.reply('想定轨请直接发「#定轨苍耀」这种写法，武器名写全就行')
     return true
   }
 
@@ -59,7 +55,7 @@ export async function draw(e, count) {
       [
         `当前没有可用的${POOLS[poolId]?.short || '卡池'}数据。`,
         '可能卡池公告还没拉到，稍后再试；',
-        '也可以让主人发「#卡池更新」手动刷新。'
+        '也可以让主人发「/祈愿卡池更新」手动刷新。'
       ].join('\n')
     )
     return true

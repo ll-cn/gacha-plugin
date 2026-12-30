@@ -1,9 +1,11 @@
-import { CONFIG, needTextOnly } from '../../config.js'
+import { CONFIG } from '../../config.js'
 import { POOLS, rangeText } from '../../wish/banner.js'
 import { upNames } from '../../wish/gacha.js'
 import { buildCardData, pityText, poolLabel, textResult } from '../../wish/format.js'
-import { TPL_WISH, renderFailBrief, renderTo } from '../../render.js'
-import { sendImages, recallLater } from '../../send.js'
+import { TPL_WISH } from '../../render.js'
+import { recallLater } from '../../send.js'
+import { replyCard } from '../../card.js'
+import { drawButtons } from '../buttons.js'
 import { log } from '../../log.js'
 import { gameUidOf } from '../../wish/uid.js'
 
@@ -24,30 +26,27 @@ export async function sendResult(e, { poolId, banner, count, items, state }) {
 
   const recallSec = five.length ? 0 : CONFIG.recallNoGold
 
-  if (needTextOnly(e)) {
-    recallLater(e, await e.reply(textResult(items, ctx)), recallSec)
-    return true
-  }
-
-  // 百连按每个十连单独出图，跟十连一样一张一条
-  const pages = []
-  const size = 10
-  const pageCount = Math.ceil(items.length / size)
-  for (let i = 0; i < items.length; i += size) {
-    const part = items.slice(i, i + size)
-    const pageCtx = pageCount > 1 ? { ...ctx, drawLabel: `百连 ${i / size + 1}/${pageCount}` } : ctx
-    const one = await renderTo(TPL_WISH, `gw-wish-${i / size + 1}`, await buildCardData(part, pageCtx))
-    if (!one) {
-      pages.length = 0
-      break
+  // QQ 官方机器人一条富媒体消息只能有一个附件。百连用十行卡面，保留全部抽取顺序。
+  const longCard = e.singleAttachment && items.length > 10
+  const size = longCard ? items.length : 10
+  const pages = Math.ceil(items.length / size)
+  const receipt = await replyCard(e, {
+    template: TPL_WISH,
+    name: 'gw-wish',
+    pages,
+    buttons: drawButtons(poolId),
+    fallback: textResult(items, ctx),
+    data: async (index) => {
+      const page = items.slice(index * size, (index + 1) * size)
+      const pageCtx = pages > 1 ? { ...ctx, drawLabel: `百连 ${index + 1}/${pages}` } : ctx
+      const data = await buildCardData(page, pageCtx)
+      if (longCard) {
+        data.cssZoom = Math.min(CONFIG.imageScale, 2)
+        for (const row of data.rows) row.splash = null
+      }
+      return data
     }
-    pages.push(one)
-  }
-
-  if (pages.length) {
-    recallLater(e, await sendImages(e, pages), recallSec)
-    return true
-  }
-  recallLater(e, await e.reply(`${textResult(items, ctx)}\n（${renderFailBrief()}）`), recallSec)
+  })
+  recallLater(e, receipt, recallSec)
   return true
 }

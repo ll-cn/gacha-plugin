@@ -123,7 +123,7 @@ function updateFailMsg({ force, cmdText, detail, before, reason }) {
     ...body,
     '',
     `更新 ${before || '（未知）'}..${remote || '最新'}`,
-    force ? '若仍失败，检查机器人的网络与磁盘权限' : '若修改过文件请手动更新，否则发送 #抽卡插件强制更新'
+    force ? '若仍失败，检查机器人的网络与磁盘权限' : '若修改过文件请手动更新，否则发送 /祈愿插件强制更新'
   ].join('\n')
 }
 
@@ -146,7 +146,7 @@ function gitFailReason(detail) {
     hit(
       /Your local changes|would be overwritten|Please commit your changes|not possible to fast-forward|diverged|rejected/i,
       '本地文件和远程冲突了',
-      '用 #抽卡插件强制更新（会丢弃本地改动，配置会保留）。'
+      '用 /祈愿插件强制更新（会丢弃本地改动，配置会保留）。'
     ) ||
     hit(/not a git repository/i, '插件目录不是 git 仓库', '只能删掉重装（git clone）后才能自动更新。') ||
     hit(/SSL|certificate|unable to access/i, 'git 访问 GitHub 失败（SSL/代理）', '检查代理设置或关掉代理再试。') ||
@@ -155,7 +155,7 @@ function gitFailReason(detail) {
       '磁盘空间不足或没有写权限',
       '检查磁盘剩余空间和插件目录权限。'
     ) ||
-    hit(/merge conflict|CONFLICT/i, '合并冲突', '用 #抽卡插件强制更新。') || {
+    hit(/merge conflict|CONFLICT/i, '合并冲突', '用 /祈愿插件强制更新。') || {
       reason: (d.split('\n').find((l) => /fatal|error/i.test(l)) || d.split('\n')[0] || '未知原因')
         .replace(/^\s*(fatal|error):\s*/i, '')
         .slice(0, 120),
@@ -204,14 +204,14 @@ export async function replyGitLog(e, title, lines) {
   }
 }
 
-/** 插件更新 / 更新日志（priority 5，排在抽卡本体前面，先接管 #抽卡插件* 这类指令） */
+/** 插件更新 / 更新日志（priority 5，排在抽卡本体前面，先接管 /祈愿插件* 这类指令） */
 
-/** #抽卡插件更新 —— 从 GitHub 拉取最新代码（git pull） */
+/** /祈愿插件更新 —— 从 GitHub 拉取最新代码（git pull） */
 export async function update(e) {
   return pluginUpdate(e, false)
 }
 
-/** #抽卡插件强制更新 —— 丢弃本地改动，直接对齐远程分支 */
+/** /祈愿插件强制更新 —— 丢弃本地改动，直接对齐远程分支 */
 export async function forceUpdate(e) {
   return pluginUpdate(e, true)
 }
@@ -234,7 +234,7 @@ export async function pluginUpdate(e, force) {
         '😵 这个插件不是用 git 克隆安装的，没法自动更新。',
         `插件目录：${PLUGIN_ROOT}`,
         '',
-        '用下面的命令重装一次，之后就能用 #抽卡插件更新 了：',
+        '用下面的命令重装一次，之后就能用 /祈愿插件更新 了：',
         `  git clone ${REPO_URL} "${path.join('plugins', PLUGIN_DIR_NAME)}"`
       ].join('\n')
     )
@@ -341,7 +341,7 @@ export async function pluginUpdate(e, force) {
   }
 }
 
-/** #抽卡插件更新日志 */
+/** /祈愿插件更新日志 */
 export async function changelog(e) {
   loadConfig()
 

@@ -14,13 +14,14 @@ const DEFAULTS = {
   dailyLimit: 10,
   refreshMinutes: 360,
   pityTip: true,
-  recallNoGold: 8,
+  recallNoGold: 30,
+  legacyCommands: false,
   hundredDraw: false
 }
 
 /** 配置文件缺失/为空时写回的默认内容 */
 const DEFAULT_YAML = `# ===================== 抽卡插件配置 =====================
-# 改完保存即时生效（每次抽卡会检查文件是否变动，不用重启）。
+# 修改 legacyCommands 或 refreshMinutes 后请重启机器人，其他设置在下次抽卡时读取。
 # 删掉本文件后，下次抽卡会自动重新生成这份默认配置。
 
 # 配置版本（插件用它自动升级配置项，一般不用管）
@@ -50,10 +51,13 @@ refreshMinutes: 360
 pityTip: true
 
 # 没出五星（金）时，抽卡结果自动撤回（秒；0 = 不撤回，最高 120）
-recallNoGold: 8
+recallNoGold: 30
 
-# 是否开放 #抽卡百连（一次 100 抽，出图会很大，默认关闭）
+# 是否开放 /祈愿百连（一次 100 抽，出图会很大，默认关闭）
 hundredDraw: false
+
+# 兼容旧版通用短指令，修改后需重启机器人
+legacyCommands: false
 `
 
 export const CONFIG = { ...DEFAULTS }
@@ -184,6 +188,7 @@ export function loadConfig(force = false) {
   CONFIG.refreshMinutes = zeroNum(raw.refreshMinutes, DEFAULTS.refreshMinutes)
   CONFIG.pityTip = raw.pityTip !== false && raw.pityTip !== 'false'
   CONFIG.recallNoGold = Math.min(120, zeroNum(raw.recallNoGold, DEFAULTS.recallNoGold))
+  CONFIG.legacyCommands = raw.legacyCommands === true || raw.legacyCommands === 'true'
   CONFIG.hundredDraw = raw.hundredDraw === true || raw.hundredDraw === 'true'
 }
 

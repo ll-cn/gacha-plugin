@@ -5,11 +5,11 @@ const NUM_FIELDS = {
   timeout: [5000, 60000, 25000],
   dailyLimit: [0, 100, 10],
   refreshMinutes: [0, 1440, 360],
-  recallNoGold: [0, 120, 8],
+  recallNoGold: [0, 120, 30],
   jpegQuality: [30, 100, 90]
 }
 
-const BOOL_FIELDS = ['textOnly', 'pityTip', 'hundredDraw']
+const BOOL_FIELDS = ['textOnly', 'pityTip', 'legacyCommands', 'hundredDraw']
 
 function toNum(v, min, max, def) {
   const n = Number(v)
@@ -29,11 +29,12 @@ export async function getConfigData() {
     refreshMinutes: CONFIG.refreshMinutes,
     pityTip: CONFIG.pityTip,
     recallNoGold: CONFIG.recallNoGold,
+    legacyCommands: CONFIG.legacyCommands,
     hundredDraw: CONFIG.hundredDraw
   }
 }
 
-/** 面板保存：校验后写回 config.yaml，并立即生效 */
+/** 面板保存：校验后写回 config.yaml */
 export async function setConfigData(data, { Result }) {
   if (!data || typeof data !== 'object') return Result.error('没有收到配置数据')
 
@@ -56,7 +57,8 @@ export async function setConfigData(data, { Result }) {
 
   const count = Object.keys(patch).length
   if (!count) return Result.error('没有可保存的配置项')
+  const restart = ['legacyCommands', 'refreshMinutes'].some(key => key in patch && patch[key] !== CONFIG[key])
   if (!updateConfig(patch)) return Result.error('写入 config/config.yaml 失败，请查看机器人日志')
 
-  return Result.ok(null, `已保存 ${count} 项，即时生效`)
+  return Result.ok(null, `已保存 ${count} 项，${restart ? '请重启机器人使新配置生效' : '即时生效'}`)
 }

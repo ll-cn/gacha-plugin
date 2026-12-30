@@ -11,29 +11,23 @@ import {
 import { POOL_INIT } from '../../wish/gacha.js'
 import { getPlayer, poolState, touch } from '../../wish/store.js'
 import { SPLIT, buildBannerData } from '../../wish/format.js'
-import { needTextOnly } from '../../config.js'
-import { TPL_BANNER, renderTo } from '../../render.js'
-import { sendImage } from '../../send.js'
+import { loadConfig } from '../../config.js'
+import { TPL_BANNER } from '../../render.js'
+import { replyCard } from '../../card.js'
+import { bannerButtons } from '../buttons.js'
 
 /** 当前卡池一览 */
 export async function banner(e) {
+  loadConfig()
   await ensureFresh()
   const list = Object.values(currentBanners()).sort((a, b) => (POOLS[a.pool]?.order || 9) - (POOLS[b.pool]?.order || 9))
 
   if (!list.length) {
-    await e.reply('还没有卡池数据，让主人发「#卡池更新」刷新一下～')
+    await e.reply('还没有卡池数据，让主人发「/祈愿卡池更新」刷新一下～')
     return true
   }
 
   const info = bannerInfo()
-
-  if (!needTextOnly(e)) {
-    const img = await renderTo(TPL_BANNER, 'gw-banner', await buildBannerData(list, info, leftText, rangeText))
-    if (img) {
-      await sendImage(e, img)
-      return true
-    }
-  }
 
   const lines = [`🎋 当前卡池${info.version ? ` · 版本 ${info.version}` : ''}`, SPLIT]
   for (const b of list) {
@@ -52,8 +46,14 @@ export async function banner(e) {
   }
 
   lines.push(SPLIT)
-  lines.push('抽卡：#抽卡 / #单抽 / #抽卡武器 / #抽卡常驻')
-  await e.reply(lines.join('\n').replace(/\n+$/, ''))
+  lines.push('抽卡：/祈愿、/祈愿单抽、/祈愿武器、/祈愿常驻')
+  await replyCard(e, {
+    template: TPL_BANNER,
+    name: 'gw-banner',
+    data: () => buildBannerData(list, info, leftText, rangeText),
+    buttons: bannerButtons(list),
+    fallback: lines.join('\n').trimEnd()
+  })
   return true
 }
 
@@ -97,7 +97,7 @@ export async function pick(e) {
   }
 
   const name = String(e.msg || '')
-    .replace(/^[#＃]?定轨/, '')
+    .replace(/^[/／#＃]?\s*(?:祈愿\s*)?定轨/, '')
     .trim()
   const upList = (banner.up5Weapon || []).map((w) => w.name)
 
@@ -106,23 +106,28 @@ export async function pick(e) {
       [
         `「${banner.name || '神铸赋形'}」可定轨武器：${upList.join(' / ')}`,
         '',
-        `用法：#定轨${upList[0] || '武器名'}`
+        `用法：/祈愿定轨${upList[0] || '武器名'}`
       ].join('\n')
     )
     return true
   }
 
-  const hit = upList.find((n) => n === name || n.includes(name))
-  if (!hit) {
+  const hit = upList.find((n) => n === name)
+  const matches = hit ? [hit] : upList.filter((n) => n.includes(name))
+  if (matches.length > 1) {
+    await e.reply('匹配到多把武器，请使用完整指令：\n' + matches.map((n) => '/祈愿定轨' + n).join('\n'))
+    return true
+  }
+  if (!matches.length) {
     await e.reply(`本期武器池没有「${name}」，可选：${upList.join(' / ')}`)
     return true
   }
 
   const player = getPlayer(e.group_id, e.user_id)
   const state = poolState(player, 'weapon', POOL_INIT.weapon)
-  state.picked = hit
+  state.picked = matches[0]
   state.fate = 0
   touch()
-  await e.reply(`🎯 已定轨「${hit}」\n定轨值 0/2，抽到非定轨五星时累计，满 2 后必出`)
+  await e.reply(`🎯 已定轨「${state.picked}」\n定轨值 0/2，抽到非定轨五星时累计，满 2 后必出`)
   return true
 }

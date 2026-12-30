@@ -47,7 +47,7 @@ export default [
     field: 'refreshMinutes',
     label: '卡池自动刷新间隔',
     helpMessage: '单位分钟。填 0 表示只在启动和卡池过期时刷新',
-    bottomHelpMessage: '改完需要重启机器人才会按新间隔走，其余配置项保存即生效',
+    bottomHelpMessage: '修改同步间隔后请重启机器人',
     component: 'InputNumber',
     componentProps: { min: 0, max: 1440, step: 30, placeholder: '360' }
   },
@@ -63,12 +63,18 @@ export default [
     helpMessage: '抽卡结果里没有五星时，多少秒后自动撤回；填 0 表示不撤回',
     bottomHelpMessage: '出了五星就保留不撤。撤回需要机器人是群管理员，否则只记日志',
     component: 'InputNumber',
-    componentProps: { min: 0, max: 120, step: 1, placeholder: '8' }
+    componentProps: { min: 0, max: 120, step: 1, placeholder: '30' }
+  },
+  {
+    field: 'legacyCommands',
+    label: '兼容旧版短指令',
+    helpMessage: '开启后也响应 /抽卡、/十连、/卡池 等旧指令，可能与其他插件冲突。修改后需重启机器人。',
+    component: 'Switch'
   },
   {
     field: 'hundredDraw',
     label: '允许百连',
-    helpMessage: '开启后群里才能用 #抽卡百连（一次 100 抽）；机器人主人不受此开关限制',
+    helpMessage: '开启后群里才能用 /祈愿百连（一次 100 抽）；机器人主人不受此开关限制',
     bottomHelpMessage: '百连同样只算 1 次每日次数；出图有 10 行，比十连大很多',
     component: 'Switch'
   }

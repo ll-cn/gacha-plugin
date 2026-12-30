@@ -5,111 +5,98 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html { zoom: {{cssZoom}}; }
-
     body {
-      width: 720px;
-      font-family: "HarmonyOS Sans SC", "Microsoft YaHei", "PingFang SC", "Segoe UI Emoji", sans-serif;
-      color: #333;
+      width: 900px;
+      font-family: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #293956;
       -webkit-font-smoothing: antialiased;
     }
-
     #container {
-      width: 720px;
-      padding: 26px 30px 20px;
-      background:
-        radial-gradient(ellipse 620px 300px at 6% -10%, rgba(255, 214, 170, .42) 0%, rgba(255, 214, 170, 0) 62%),
-        radial-gradient(ellipse 620px 300px at 102% 0%, rgba(178, 205, 255, .46) 0%, rgba(178, 205, 255, 0) 62%),
-        radial-gradient(ellipse 560px 340px at 55% 112%, rgba(212, 194, 255, .34) 0%, rgba(212, 194, 255, 0) 68%),
-        linear-gradient(165deg, #f4f7fc 0%, #e9eff9 55%, #f3f6fb 100%);
+      width: 900px;
+      position: relative; overflow: hidden; padding: 0 20px;
+      background: #23283c;
     }
-
-    .hero { text-align: center; margin-bottom: 19px; }
-    .hero .t {
-      font-size: 29px; font-weight: 800; color: #33415c;
-      letter-spacing: 2px;
+    .scene { position: absolute; top: -5px; right: 0; width: 83%; }
+    .shade {
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, #1c2137 0%, #20263be6 20%, transparent 50%),
+                  linear-gradient(transparent 230px, #23283c 410px);
     }
-    .hero .s {
-      margin-top: 7px; font-size: 12.5px; color: #8e9bb3; letter-spacing: .4px;
+    header { position: relative; padding: 30px 0 37px 24px; color: #fff8e7; }
+    .label { display: flex; align-items: center; gap: 17px; color: #f1d6a4; font-size: 21px; letter-spacing: 5px; }
+    .label img { width: 90px; }
+    .label span { padding-left: 18px; border-left: 1px solid #d6b878; }
+    h1 { margin: 8px 0; font-size: 60px; line-height: 1.2; letter-spacing: 4px; text-shadow: 0 3px 8px #12152666; }
+    .en { font: 15px Georgia, serif; letter-spacing: 5px; color: #ffebc9; }
+    main {
+      position: relative; border-radius: 16px;
+      background: linear-gradient(115deg, #fffaf0, #f3ebdb);
+      border: 2px solid #e3c694;
+      box-shadow: 0 8px 22px #0a173948;
     }
-    .hero .s .hl { color: #5b7cfa; font-weight: 600; }
-
-    .sec {
-      display: flex;
-      border-radius: 14px;
-      overflow: hidden;
-      margin-bottom: 11px;
-      background: rgba(255, 255, 255, .84);
-      box-shadow: 0 4px 16px rgba(120, 145, 190, .12);
-      border: 1px solid rgba(255, 255, 255, .9);
+    .status {
+      display: flex; align-items: center; padding: 16px 0;
+      border-radius: 13px 13px 0 0; background: #233452; color: #ffedcb;
+      font-size: 20px; font-weight: 600; text-align: center;
     }
-    .sec-name {
-      width: 38px; flex-shrink: 0;
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 700; color: #fff;
-      letter-spacing: 3px;
-      padding: 16px 0;
-      background: linear-gradient(170deg, #7b95f8, #9a7bf0);
+    .status span { flex: 1; padding: 0 6px; }
+    .status span + span { border-left: 1px solid #b79e79; }
+    section { padding: 20px 24px 0; }
+    h2 { display: flex; align-items: center; gap: 12px; font-size: 25px; line-height: 34px; letter-spacing: 2px; }
+    h2::after {
+      content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #ba9356, #dfcaa3, #ba9356);
     }
-    .sec.wz .sec-name { background: linear-gradient(170deg, #f5b04b, #e8724a); }
-    .sec.more .sec-name { background: linear-gradient(170deg, #4fc3a1, #3aa0c9); }
-    .sec.wish .sec-name { background: linear-gradient(170deg, #7c6cf0, #a86fe0); }
-    .sec.record .sec-name { background: linear-gradient(170deg, #e089a8, #c96a90); }
-    .sec.admin .sec-name { background: linear-gradient(170deg, #a3abbe, #7d8699); }
-
-    .sec-body {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px 14px;
-      padding: 13px 16px;
+    h2::before { content: ''; order: 1; width: 8px; height: 8px; background: #ba9356; transform: rotate(45deg); margin-left: -14px; }
+    .number { font: bold italic 27px Georgia, serif; color: #ab7940; }
+    .commands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 11px; }
+    .item {
+      display: flex; align-items: center; gap: 12px; padding: 12px;
+      border: 1px solid #d6c3a0; border-radius: 16px 5px;
+      background: linear-gradient(110deg, #f4e5ca, #fffaf0 40%, #fffdf7);
+      box-shadow: 0 3px 0 #d8c8a94a, inset 0 0 0 3px #ffffff95;
     }
-    .item { display: flex; gap: 7px; align-items: flex-start; }
-    .item .ic { font-size: 13px; line-height: 1.55; flex-shrink: 0; width: 18px; text-align: center; }
-    .item .cmd {
-      font-family: "JetBrains Mono", "Consolas", monospace;
-      font-size: 12.5px; font-weight: 700; color: #5271e8;
-      line-height: 1.55;
+    .item img { width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 3px 3px #633f2438); }
+    .item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .item:last-child:nth-child(odd) .text { display: flex; align-items: center; gap: 22px; }
+    .cmd {
+      display: inline-block; font-size: 22px; line-height: 34px; font-weight: 700;
+      color: #493521; background: linear-gradient(115deg,#fae5b4,#ebc68a); padding: 0 14px; border-radius: 20px;
     }
-    .item .desc { margin-top: 1px; font-size: 11.5px; color: #7d8ba3; line-height: 1.45; }
-
-    .foot {
-      margin-top: 13px; padding-top: 12px;
-      border-top: 1px dashed rgba(150, 168, 200, .38);
-      text-align: center; font-size: 11.5px; color: #a8b4c8;
-    }
-    .foot .ver { color: #d9a441; font-weight: 700; }
-    .foot .dot { color: #c3ccdc; }
+    .desc { font-size: 18px; line-height: 1.4; margin-top: 4px; color: #514e4b; }
+    .admin { padding-bottom: 24px; }
+    footer { position: relative; text-align: center; padding: 19px 0 22px; font-size: 18px; color: #ffefd0; }
+    .ver { color: #f3d29c; }
   </style>
 </head>
 <body>
   <div id="container">
-    <div class="hero">
-      <div class="t">模拟抽卡</div>
-      <div class="s">
-        {{dailyText}} ｜ {{refreshText}} ｜ {{recallText}}
-      </div>
-    </div>
-
-    {{each groups g}}
-      <div class="sec {{g.cls}}">
-        <div class="sec-name">{{g.name}}</div>
-        <div class="sec-body">
-          {{each g.items it}}
-            <div class="item">
-              <div class="ic">{{it.icon}}</div>
-              <div>
-                <div class="cmd">{{it.cmd}}</div>
-                <div class="desc">{{it.desc}}</div>
+    {{if background}}<img class="scene" src="{{@background}}" alt="" />{{/if}}
+    <div class="shade"></div>
+    <header>
+      <div class="label">{{if logo}}<img src="{{@logo}}" alt="原神" />{{else}}原神{{/if}}<span>祈愿手册</span></div>
+      <h1>模拟抽卡</h1>
+      <div class="en">WISH GUIDE</div>
+    </header>
+    <main>
+      <div class="status"><span>{{dailyText}}</span><span>{{refreshText}}</span><span>{{recallText}}</span></div>
+      {{each groups g i}}
+        <section class="{{g.cls}}">
+          <h2><span class="number">0{{i + 1}}</span>{{g.name}}</h2>
+          <div class="commands">
+            {{each g.items it}}
+              <div class="item">
+                {{if it.icon}}<img src="{{@it.icon}}" alt="" />{{/if}}
+                <div class="text">
+                  <div class="cmd">{{it.cmd}}</div>
+                  <div class="desc">{{it.desc}}</div>
+                </div>
               </div>
-            </div>
-          {{/each}}
-        </div>
-      </div>
-    {{/each}}
-
-    <div class="foot">卡池跟随官方祈愿公告 ｜ {{@versionHtml}}</div>
+            {{/each}}
+          </div>
+        </section>
+      {{/each}}
+    </main>
+    <footer>卡池跟随官方祈愿公告 ｜ {{@versionHtml}}</footer>
   </div>
 </body>
 </html>

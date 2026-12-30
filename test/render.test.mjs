@@ -81,9 +81,9 @@ test('真实渲染抽卡、卡池、记录和帮助模板', { skip: !process.env
   }
 })
 
-test('无五星按回执 ID 延时撤回，五星保留，卸载清理未触发的定时器', async (t) => {
+test('无五星默认 30 秒后按回执 ID 撤回，五星保留，卸载清理未触发的定时器', async (t) => {
   const { load, save } = sandbox()
-  save('config/config.yaml', 'configVersion: 1\ntextOnly: true\nrecallNoGold: 8\n')
+  save('config/config.yaml', 'configVersion: 1\ntextOnly: true\n')
   const { sendResult } = await load('model/features/gacha/presentation.js')
   const { lifecycle } = await load('lib/app/lifecycle.js')
   const pending = new Set()
@@ -101,7 +101,7 @@ test('无五星按回执 ID 延时撤回，五星保留，卸载清理未触发�
   await draw(cards[1])
   assert.equal(pending.size, 1)
   const [timer] = pending
-  assert.equal(timer.delay, 8000)
+  assert.equal(timer.delay, 30000)
   pending.delete(timer)
   await timer.fn()
   assert.deepEqual(recalled, ['draw-1'])

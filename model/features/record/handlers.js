@@ -1,20 +1,12 @@
-import { loadConfig, needTextOnly } from '../../config.js'
+import { loadConfig } from '../../config.js'
 import { POOLS } from '../../wish/banner.js'
 import { groupPlayers, getPlayer } from '../../wish/store.js'
 import { SPLIT, shortTime } from '../../wish/format.js'
-import { TPL_RECORD, renderFailBrief, renderTo } from '../../render.js'
-import { sendImage } from '../../send.js'
+import { TPL_RECORD } from '../../render.js'
+import { replyCard } from '../../card.js'
+import { menuButtons, recordButtons } from '../buttons.js'
 
 import { leaderboard, statistics } from './service.js'
-
-/** 出图；失败时返回 false，由调用方回退纯文本 */
-async function tryImage(e, data) {
-  if (needTextOnly()) return false
-  const img = await renderTo(TPL_RECORD, 'gw-record', data)
-  if (!img) return false
-  await sendImage(e, img)
-  return true
-}
 
 /** 抽卡记录：默认最近 20 条四星及以上，带「五星」只看金 */
 export async function record(e) {
@@ -27,7 +19,7 @@ export async function record(e) {
 
   const list = only5 ? player.stars5.slice().reverse() : player.records.slice().reverse()
   if (!list.length) {
-    await e.reply(only5 ? '还没有出过五星，去抽几发吧～' : '还没有抽卡记录，发「#抽卡」开抽～')
+    await e.reply(only5 ? '还没有出过五星，发「/祈愿」试试吧～' : '还没有抽卡记录，发「/祈愿」开抽～')
     return true
   }
 
@@ -35,13 +27,16 @@ export async function record(e) {
   const totalPage = Math.ceil(list.length / size)
   const cur = Math.min(page, totalPage)
   const slice = list.slice((cur - 1) * size, cur * size)
+  const hint = !only5 ? '只看五星发「/祈愿记录五星」'
+    : cur < totalPage ? '下一页发「/祈愿记录五星' + (cur + 1) + '」'
+    : '查看全部发「/祈愿记录」'
 
-  const ok = await tryImage(e, {
+  const data = {
     mode: 'records',
     title: only5 ? '✨ 五星记录' : '📜 模拟抽卡记录',
     sub: `共 ${list.length} 条 · 第 ${cur}/${totalPage} 页`,
     right: '',
-    hint: only5 ? '发「#模拟抽卡记录2」翻页' : '只看五星发「#模拟抽卡记录五星」',
+    hint,
     list: slice.map((item) => ({
       time: shortTime(item.t),
       stars: item.rank === 5 ? '★★★★★' : '★★★★',
@@ -51,8 +46,7 @@ export async function record(e) {
       pool: POOLS[item.pool]?.short || item.pool,
       pity: only5 ? Number(item.pity) || '' : ''
     }))
-  })
-  if (ok) return true
+  }
 
   const lines = only5
     ? [`✨ 五星记录 · 共 ${list.length} 个（${cur}/${totalPage} 页）`, SPLIT]
@@ -69,8 +63,14 @@ export async function record(e) {
   }
 
   lines.push(SPLIT)
-  lines.push(only5 ? '发「#模拟抽卡记录2」翻页' : '只看五星发「#模拟抽卡记录五星」')
-  await e.reply(`${lines.join('\n')}\n（${renderFailBrief()}）`)
+  lines.push(hint)
+  await replyCard(e, {
+    template: TPL_RECORD,
+    name: 'gw-record',
+    data,
+    buttons: recordButtons(e.isGroup, only5, cur, totalPage),
+    fallback: lines.join('\n')
+  })
   return true
 }
 
@@ -81,12 +81,12 @@ export async function stat(e) {
   const stats = statistics(player)
 
   if (!stats) {
-    await e.reply('还没有抽卡记录，发「#抽卡」开抽～')
+    await e.reply('还没有抽卡记录，发「/祈愿」开抽～')
     return true
   }
 
   const { total, star5, miss, rate, avg, missRate, sorted, pools } = stats
-  const ok = await tryImage(e, {
+  const data = {
     mode: 'stat',
     title: '📊 模拟抽卡统计',
     sub: player.gid === 'private' ? '私聊' : `群 ${player.gid}`,
@@ -102,8 +102,7 @@ export async function stat(e) {
       worst: sorted[sorted.length - 1]
     },
     pools
-  })
-  if (ok) return true
+  }
 
   const lines = [
     `📊 模拟抽卡统计 · ${player.gid === 'private' ? '私聊' : `群 ${player.gid}`}`,
@@ -125,7 +124,13 @@ export async function stat(e) {
     lines.push(`最非：${sorted[sorted.length - 1].name} ${sorted[sorted.length - 1].pity} 抽`)
   }
 
-  await e.reply(`${lines.join('\n')}\n（${renderFailBrief()}）`)
+  await replyCard(e, {
+    template: TPL_RECORD,
+    name: 'gw-record',
+    data,
+    buttons: menuButtons('stat', e.isGroup),
+    fallback: lines.join('\n')
+  })
   return true
 }
 
@@ -139,7 +144,7 @@ export async function rank(e) {
 
   const ranked = leaderboard(groupPlayers(e.group_id))
   if (!ranked.length) {
-    await e.reply('本群还没有人攒够 20 抽的样本，先去抽几发吧～')
+    await e.reply('本群暂无人上榜，满 20 抽且出过五星即可上榜。发「/祈愿」参与排行吧～')
     return true
   }
 
@@ -161,22 +166,27 @@ export async function rank(e) {
     star5: r.star5
   }))
 
-  const ok = await tryImage(e, {
+  const data = {
     mode: 'rank',
     title: '🏆 本群欧皇榜',
     sub: '平均出金抽数越少越欧',
     right: `${ranked.length} 人上榜`,
-    hint: '至少 20 抽才能上榜',
+    hint: '满 20 抽且出过五星可上榜',
     ranks: rows
-  })
-  if (ok) return true
+  }
 
   const lines = ['🏆 本群欧皇榜 · 平均出金抽数越少越欧', SPLIT]
   rows.forEach((r) => {
     lines.push(`${r.medal || r.no} ${r.who}｜${r.avg} 抽/金｜${r.total} 抽 ${r.star5} 金`)
   })
   lines.push(SPLIT)
-  lines.push('至少 20 抽才能上榜')
-  await e.reply(`${lines.join('\n')}\n（${renderFailBrief()}）`)
+  lines.push('满 20 抽且出过五星可上榜')
+  await replyCard(e, {
+    template: TPL_RECORD,
+    name: 'gw-record',
+    data,
+    buttons: menuButtons('rank', e.isGroup),
+    fallback: lines.join('\n')
+  })
   return true
 }
