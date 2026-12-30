@@ -1,11 +1,11 @@
 import { POOL_INIT, rollMany } from '../../wish/gacha.js'
-import { flush, getPlayer, poolState, pushRecord, pushStar5, touch } from '../../wish/store.js'
+import { dailyUsage, flush, getPlayer, poolState, pushRecord, pushStar5, touch } from '../../wish/store.js'
 import { today } from '../../wish/format.js'
 
 export function limitReached(groupId, userId, limit) {
   if (!limit || limit <= 0) return false
-  const { daily } = getPlayer(groupId, userId)
-  return daily.date === today() && daily.count >= limit
+  const daily = dailyUsage(groupId, userId)
+  return daily?.date === today() && daily.count >= limit
 }
 
 // 刷新卡池可能挂起，恢复后在同一个同步步骤中复核限次、结算和写盘。
@@ -17,6 +17,7 @@ export function settleDraw({ groupId, userId, poolId, banner, count, limit }) {
   player.daily.count += 1
 
   const state = poolState(player, poolId, POOL_INIT[poolId])
+  const previousFate = Number(state.fate) || 0
   const items = rollMany(poolId, banner, state, count)
 
   const now = Date.now()
@@ -43,5 +44,5 @@ export function settleDraw({ groupId, userId, poolId, banner, count, limit }) {
   touch()
   flush()
 
-  return { items, state }
+  return { items, state: { ...state }, previousFate, remaining: limit > 0 ? limit - player.daily.count : null }
 }

@@ -70,6 +70,11 @@ export function playerKey(gid, uid) {
   return `${gid || 'private'}:${uid}`
 }
 
+// 查询按钮状态时不为旁观者创建档案。
+export function dailyUsage(gid, uid) {
+  return load().players[playerKey(gid, uid)]?.daily
+}
+
 /** 空白档案：每个池子独立计数 */
 export function blankPlayer(gid, uid) {
   return {

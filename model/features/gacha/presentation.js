@@ -5,18 +5,24 @@ import { buildCardData, pityText, poolLabel, textResult } from '../../wish/forma
 import { TPL_WISH } from '../../render.js'
 import { recallLater } from '../../send.js'
 import { replyCard } from '../../card.js'
-import { drawButtons } from '../buttons.js'
+import { drawCaption } from './caption.js'
+import { drawButtons, shortcuts } from '../buttons.js'
 import { log } from '../../log.js'
 import { gameUidOf } from '../../wish/uid.js'
 
-export async function sendResult(e, { poolId, banner, count, items, state }) {
+export async function sendResult(e, result) {
+  const { poolId, banner, count, items } = result
+  const state = { ...result.state }
+  if (poolId === 'weapon' && !banner.up5Weapon?.some(w => w.name === state.picked)) state.picked = ''
+  const caption = drawCaption({ ...result, state }, CONFIG.pityTip)
+  const hasGold = items.some(item => item.rank === 5)
   const ctx = {
     head: poolLabel(poolId, banner),
     title: POOLS[poolId]?.label || '',
     drawLabel: count === 1 ? '单抽' : count >= 100 ? '百连' : '十连',
     upText: upNames(poolId, banner),
     rangeText: rangeText(banner),
-    pity: CONFIG.pityTip ? pityText(poolId, state) : '',
+    pity: CONFIG.pityTip ? pityText(poolId, hasGold && state.g5 ? { ...state, g5: false } : state) : '',
     uid: await gameUidOf(e.user_id),
     hint: ''
   }
@@ -34,7 +40,9 @@ export async function sendResult(e, { poolId, banner, count, items, state }) {
     template: TPL_WISH,
     name: 'gw-wish',
     pages,
-    buttons: drawButtons(poolId),
+    caption,
+    buttons: result.remaining === 0 ? shortcuts.exhausted : drawButtons(poolId, hasGold && e.isGroup),
+    fallbackButtons: shortcuts.receipt,
     fallback: textResult(items, ctx),
     data: async (index) => {
       const page = items.slice(index * size, (index + 1) * size)

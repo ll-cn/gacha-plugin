@@ -2,19 +2,17 @@ import {
   bannerInfo,
   currentBanners,
   ensureFresh,
-  getPool,
   leftText,
   POOLS,
   rangeText,
   refreshBanners
 } from '../../wish/banner.js'
-import { POOL_INIT } from '../../wish/gacha.js'
-import { getPlayer, poolState, touch } from '../../wish/store.js'
+export { pick } from './path.js'
 import { SPLIT, buildBannerData } from '../../wish/format.js'
 import { loadConfig } from '../../config.js'
 import { TPL_BANNER } from '../../render.js'
-import { replyCard } from '../../card.js'
-import { bannerButtons } from '../buttons.js'
+import { replyCard, replyText } from '../../card.js'
+import { bannerButtons, shortcuts } from '../buttons.js'
 
 /** 当前卡池一览 */
 export async function banner(e) {
@@ -23,7 +21,7 @@ export async function banner(e) {
   const list = Object.values(currentBanners()).sort((a, b) => (POOLS[a.pool]?.order || 9) - (POOLS[b.pool]?.order || 9))
 
   if (!list.length) {
-    await e.reply('还没有卡池数据，让主人发「/祈愿卡池更新」刷新一下～')
+    await replyText(e, '还没有卡池数据，让主人发「/祈愿卡池更新」刷新一下～', shortcuts.unavailable)
     return true
   }
 
@@ -59,6 +57,7 @@ export async function banner(e) {
 
 /** 手动同步卡池与角色库（主人 / 群管） */
 export async function update(e) {
+  loadConfig()
   const role = e.sender?.role || e.member?.role
   if (!e.isMaster && role !== 'owner' && role !== 'admin') {
     await e.reply('刷新卡池需要主人或群管权限哦～')
@@ -84,50 +83,6 @@ export async function update(e) {
   } catch {
     /* 撤回失败无所谓 */
   }
-  await e.reply(lines.join('\n'))
-  return true
-}
-
-/** 武器池定轨 */
-export async function pick(e) {
-  const banner = getPool('weapon')
-  if (!banner) {
-    await e.reply('还没有武器池数据，稍后再试～')
-    return true
-  }
-
-  const name = String(e.msg || '')
-    .replace(/^[/／#＃]?\s*(?:祈愿\s*)?定轨/, '')
-    .trim()
-  const upList = (banner.up5Weapon || []).map((w) => w.name)
-
-  if (!name) {
-    await e.reply(
-      [
-        `「${banner.name || '神铸赋形'}」可定轨武器：${upList.join(' / ')}`,
-        '',
-        `用法：/祈愿定轨${upList[0] || '武器名'}`
-      ].join('\n')
-    )
-    return true
-  }
-
-  const hit = upList.find((n) => n === name)
-  const matches = hit ? [hit] : upList.filter((n) => n.includes(name))
-  if (matches.length > 1) {
-    await e.reply('匹配到多把武器，请使用完整指令：\n' + matches.map((n) => '/祈愿定轨' + n).join('\n'))
-    return true
-  }
-  if (!matches.length) {
-    await e.reply(`本期武器池没有「${name}」，可选：${upList.join(' / ')}`)
-    return true
-  }
-
-  const player = getPlayer(e.group_id, e.user_id)
-  const state = poolState(player, 'weapon', POOL_INIT.weapon)
-  state.picked = matches[0]
-  state.fate = 0
-  touch()
-  await e.reply(`🎯 已定轨「${state.picked}」\n定轨值 0/2，抽到非定轨五星时累计，满 2 后必出`)
+  await replyText(e, lines.join('\n'), shortcuts.synced)
   return true
 }

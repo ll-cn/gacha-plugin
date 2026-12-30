@@ -1,3 +1,5 @@
+import { replyText } from '../../card.js'
+import { shortcuts } from '../buttons.js'
 import { CONFIG, loadConfig } from '../../config.js'
 import { ensureFresh, getPool, POOLS } from '../../wish/banner.js'
 import { isWeaponPool } from '../../wish/gacha.js'
@@ -20,7 +22,7 @@ export async function hundred(e) {
   loadConfig()
   // 开关只管普通群友，机器人主人随时可以百连
   if (!CONFIG.hundredDraw && !e.isMaster) {
-    await e.reply('/祈愿百连 还没开启。')
+    await replyText(e, '/祈愿百连 还没开启。', shortcuts.start)
     return true
   }
   return draw(e, 100)
@@ -35,7 +37,7 @@ export async function draw(e, count) {
   const { rest, poolId } = parseArgs(e.msg)
 
   if (isWeaponPool(poolId) && rest.includes('定轨')) {
-    await e.reply('想定轨请直接发「/祈愿定轨苍耀」这种写法，武器名写全就行')
+    await replyText(e, '想定轨请发送「/祈愿定轨」选择当期武器。', shortcuts.choose)
     return true
   }
 
@@ -43,7 +45,7 @@ export async function draw(e, count) {
   const limit = e.isMaster ? 0 : CONFIG.dailyLimit
   const limitMessage = `今天的 ${limit} 次抽卡机会用完啦，明天再来～`
   if (limitReached(e.group_id, e.user_id, limit)) {
-    await e.reply(limitMessage)
+    await replyText(e, limitMessage, shortcuts.exhausted)
     return true
   }
 
@@ -51,12 +53,12 @@ export async function draw(e, count) {
   const banner = getPool(poolId)
 
   if (!banner || (!banner.up5?.length && !banner.up5Weapon?.length && poolId !== 'standard')) {
-    await e.reply(
+    await replyText(e,
       [
         `当前没有可用的${POOLS[poolId]?.short || '卡池'}数据。`,
         '可能卡池公告还没拉到，稍后再试；',
         '也可以让主人发「/祈愿卡池更新」手动刷新。'
-      ].join('\n')
+      ].join('\n'), shortcuts.unavailable
     )
     return true
   }
@@ -70,7 +72,7 @@ export async function draw(e, count) {
     limit
   })
   if (!result) {
-    await e.reply(limitMessage)
+    await replyText(e, limitMessage, shortcuts.exhausted)
     return true
   }
   return sendResult(e, { poolId, banner, count, ...result })

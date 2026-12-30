@@ -37,14 +37,19 @@ export async function sendImages(e, imgs) {
 
   try {
     const res = await sendImage(e, list)
-    if (res) return res
+    // 部分宿主发送成功后不返回回执。只有明确返回 false 才拆开发。
+    if (res !== false) return res
   } catch (err) {
+    if (['ETIMEDOUT', 'ECONNRESET'].includes(err?.code) || /timeout|timed out|超时/i.test(err?.message)) {
+      log('warn', '多图发送结果未知，避免重复投递：' + err.message)
+      return null
+    }
     log('warn', `一条消息发多图失败，改为逐张发：${err?.message ?? err}`)
   }
 
-  let last = null
-  for (const img of list) last = await sendImage(e, img)
-  return last
+  const receipts = []
+  for (const img of list) receipts.push(await sendImage(e, img))
+  return receipts.every(receipt => receipt === false) ? false : receipts
 }
 
 /** 从 sendMsg / e.reply 的返回值里取消息 id（不同适配器结构不一样） */
@@ -67,6 +72,11 @@ export function cancelRecalls() {
  * @returns 是否真的安排了撤回
  */
 export function recallLater(e, res, seconds) {
+  if (Array.isArray(res)) {
+    const ids = new Set(res.flat().map(msgIdOf).filter(Boolean))
+    for (const id of ids) recallLater(e, id, seconds)
+    return ids.size > 0 && seconds > 0
+  }
   const sec = Number(seconds)
   const id = msgIdOf(res)
   if (!id || !(sec > 0)) return false
