@@ -5,7 +5,7 @@ import { PLUGIN_NAME } from './version.js'
 function command(body, legacy) {
   const source = CONFIG.legacyCommands && legacy ? body.source + '|' + legacy.source : body.source
   // 不把跨行的聊天内容拼成一条抽卡或管理指令。
-  return new RegExp('^(?!.*[\\r\\n\\u2028\\u2029])[/／#＃]?\\s*(?:' + source + ')\\s*$', 'i')
+  return new RegExp('^(?!.*[\\r\\n\\u2028\\u2029])/\\s*(?:' + source + ')\\s*$', 'i')
 }
 
 const poolSuffix = /(?:\s*(?:(?:武器池?|神铸|抽武器)(?:\s*定轨.*)?|常驻池?|奔行|标准|(?:角色|卡)?池[12]|角色池?|一池|二池|第二个))?/

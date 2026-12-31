@@ -27,7 +27,7 @@ export async function pick(e) {
 
   const player = getPlayer(e.group_id, e.user_id)
   const { picked = '', fate = 0, total = 0 } = player.pools.weapon || {}
-  const name = String(e.msg || '').replace(/^[/／#＃]?\s*(?:祈愿\s*)?定轨/, '').trim()
+  const name = String(e.msg || '').replace(/^\/\s*(?:祈愿\s*)?定轨/, '').trim()
   if (!name) {
     const active = names.includes(picked) ? picked : ''
     const status = active ? '已定轨「' + picked + '」' : '尚未定轨'

@@ -1,6 +1,6 @@
 {
   "name": "gacha-plugin",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "原神模拟抽卡",
   "author": "ll-cn",
   "license": "MIT",
@@ -62,5 +62,5 @@
       "typescript": "7.0.2"
     }
   },
-  "gitHead": "77aead1ccbf53424e81ebc5de60bd6428d3e808d"
+  "gitHead": "8d5c39c9e328bff886f26f38caef0912bce2dacf"
 }
