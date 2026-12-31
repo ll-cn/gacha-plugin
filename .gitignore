@@ -6,3 +6,13 @@ config/config.yaml
 node_modules/
 .lvy/
 logs/
+
+# Local development
+.DS_Store
+.env
+.env.local
+.eslintcache
+.cache/
+coverage/
+*.log
+/alemon.config.yaml

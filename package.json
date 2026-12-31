@@ -1,19 +1,11 @@
 {
   "name": "gacha-plugin",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "原神模拟抽卡",
   "author": "ll-cn",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
-  "exports": {
-    ".": {
-      "import": "./lib/index.js",
-      "require": "./lib/index.js"
-    },
-    "./package": "./package.json",
-    "./*": "./*"
-  },
   "files": [
     "lib",
     "model",
@@ -24,16 +16,17 @@
     "README.md",
     "guoba.support.js"
   ],
-  "dependencies": {
-    "art-template": "^4.13.2",
-    "sharp": "^0.35.0",
-    "yaml": "^2.9.1"
+  "exports": {
+    ".": {
+      "import": "./lib/index.js",
+      "require": "./lib/index.js"
+    },
+    "./package": "./package.json",
+    "./*": "./*"
   },
-  "optionalDependencies": {
-    "@pixel.js/shotium": "^0.12.4"
-  },
-  "peerDependencies": {
-    "alemonjs": ">=2.1.100"
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs"
   },
   "keywords": [
     "alemonjs",
@@ -42,25 +35,32 @@
     "抽卡",
     "原神"
   ],
-  "engines": {
-    "node": ">=18"
+  "bugs": {
+    "url": "https://github.com/ll-cn/gacha-plugin/issues"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/ll-cn/gacha-plugin.git"
   },
-  "bugs": {
-    "url": "https://github.com/ll-cn/gacha-plugin/issues"
-  },
   "homepage": "https://github.com/ll-cn/gacha-plugin#readme",
-  "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs"
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "art-template": "^4.13.2",
+    "sharp": "^0.35.0",
+    "yaml": "^2.9.1"
+  },
+  "peerDependencies": {
+    "alemonjs": ">=2.1.100"
+  },
+  "optionalDependencies": {
+    "@pixel.js/shotium": "^0.12.4"
   },
   "overrides": {
     "lvyjs": {
       "typescript": "7.0.2"
     }
   },
-  "gitHead": "9da601c52e6fbfc8f1bc3727635719366d426b63"
+  "gitHead": "77aead1ccbf53424e81ebc5de60bd6428d3e808d"
 }
