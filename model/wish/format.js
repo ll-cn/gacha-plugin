@@ -46,7 +46,7 @@ export function shortTime(ts) {
 
 /** 从指令里解析池子与附加参数 */
 export function parseArgs(msg) {
-  const text = String(msg || '').replace(/^[/／#＃]?\s*/, '')
+  const text = String(msg || '').replace(/^\/\s*/, '')
   const rest = text.replace(/^(?:祈愿\s*(?:单抽|十连|百连)?|抽卡百连|百连|抽卡|十连|单抽|抽一次|来一发|来十连)/, '').trim()
   let poolId = 'char1'
   for (const [re, id] of POOL_WORDS) {

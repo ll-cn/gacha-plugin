@@ -6,7 +6,7 @@ const router = Router.create()
 const events = ['message.create', 'private.message.create'] as const
 type Handler = (event: ReturnType<typeof createContext>) => Promise<unknown>
 
-// 保留无前缀、全角井号和紧接参数的旧写法，按优先级注册正则路由。
+// 只接受半角斜杠前缀，保留紧接参数的写法，按优先级注册正则路由。
 function register<K extends string>(
   commands: { rule: readonly { reg: RegExp; fnc: K }[] },
   load: () => Promise<Record<K, Handler>>

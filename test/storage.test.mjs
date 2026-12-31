@@ -25,7 +25,7 @@ test('云崽入口读取旧档，续接保底、定轨、历史与自定义字�
     for (const rule of plugin.rule) assert.equal(typeof plugin[rule.fnc], 'function')
   }
   const gacha = new apps.gacha()
-  for (const msg of ['#单抽', '#单抽武器']) {
+  for (const msg of ['/单抽', '/单抽武器']) {
     assert.equal(await gacha.one({ group_id: 'g', user_id: 'u', msg, reply() {} }), true)
   }
   const db = JSON.parse(readFileSync(join(root, 'data/wish/records.json')))
@@ -48,12 +48,12 @@ test('同一玩家并发不透支，主人不限次，群之间独立', async ()
   const { ten, hundred } = await load('model/features/gacha/handlers.js')
   const { getPlayer } = await load('model/wish/store.js')
   const replies = []
-  const e = { msg: '#十连', user_id: 'u', group_id: 'g', reply: (msg) => replies.push(msg) }
+  const e = { msg: '/十连', user_id: 'u', group_id: 'g', reply: (msg) => replies.push(msg) }
   await Promise.all(Array.from({ length: 8 }, () => ten(e)))
   assert.equal(replies.filter((msg) => msg.includes('次抽卡机会用完')).length, 7)
   assert.equal(getPlayer('g', 'u').total, 10)
   await ten({ ...e, group_id: 'other' })
-  await hundred({ ...e, msg: '#抽卡百连', isMaster: true })
+  await hundred({ ...e, msg: '/抽卡百连', isMaster: true })
   assert.equal(getPlayer('g', 'u').total, 110)
   assert.equal(getPlayer('other', 'u').total, 10)
 })
@@ -89,7 +89,7 @@ test('重复启动只注册一组定时器，卸载取消后台刷新并写回�
     [...active].map((timer) => timer.delay),
     [8000, 360 * 60000]
   )
-  await pick({ group_id: 'g', user_id: 'u', msg: '#定轨测试武器', reply() {} })
+  await pick({ group_id: 'g', user_id: 'u', msg: '/定轨测试武器', reply() {} })
   lifecycle.onDispose()
   assert.equal(active.size, 0)
   const db = JSON.parse(readFileSync(join(root, 'data/wish/records.json')))

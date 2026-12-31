@@ -22,7 +22,7 @@ test('ALemonJS 注册、群聊与私聊、权限、命令冲突和卸载', async
       event(
         { text },
         {
-          UserId: text === '#模拟抽卡统计' ? 'stats' : 'user-' + id,
+          UserId: text === '/模拟抽卡统计' ? 'stats' : 'user-' + id,
           ...(privateChat ? {} : { ChannelId: 'room' }),
           MessageId: String(++id),
           OccurredAt: Date.now()
@@ -35,43 +35,43 @@ test('ALemonJS 注册、群聊与私聊、权限、命令冲突和卸载', async
   for (const [msg, expected] of [
     ['/祈愿', /角色池/],
     ['/祈愿 角色池2', /角色池2/],
-    ['#祈愿单抽', /角色池/],
-    ['＃祈愿十连池2', /角色池2/],
-    ['祈愿武器', /武器池/],
-    ['#祈愿常驻', /常驻池/],
-    ['#祈愿定轨测试武器', /测试武器/],
+    ['/祈愿单抽', /角色池/],
+    ['/祈愿十连池2', /角色池2/],
+    ['/祈愿武器', /武器池/],
+    ['/祈愿常驻', /常驻池/],
     ['/祈愿定轨测试武器', /测试武器/],
-    ['／祈愿定轨 测试武器', /测试武器/],
+    ['/祈愿定轨测试武器', /测试武器/],
+    ['/祈愿定轨 测试武器', /测试武器/],
     ['/ 祈愿单抽武器', /武器池/],
-    ['#模拟抽卡帮助', /\/祈愿单抽/],
+    ['/模拟抽卡帮助', /\/祈愿单抽/],
     ['/祈愿百连', /\/祈愿百连/],
-    ['#祈愿百连', /还没开启/],
-    ['#祈愿卡池更新', /权限/],
-    ['#祈愿卡池', /char1/],
-    ['#模拟抽卡统计', /统计/],
-    ['#模拟抽卡记录', /记录/],
-    ['#祈愿欧皇榜', /欧皇/],
-    ['#抽卡插件更新日志', /更新日志/],
-    ['#抽卡插件更新', /主人/],
-    ['#抽卡插件强制更新', /主人/]
+    ['/祈愿百连', /还没开启/],
+    ['/祈愿卡池更新', /权限/],
+    ['/祈愿卡池', /char1/],
+    ['/模拟抽卡统计', /统计/],
+    ['/模拟抽卡记录', /记录/],
+    ['/祈愿欧皇榜', /欧皇/],
+    ['/抽卡插件更新日志', /更新日志/],
+    ['/抽卡插件更新', /主人/],
+    ['/抽卡插件强制更新', /主人/]
   ]) {
     const replies = await send(msg)
     assert.equal(replies.length, 1, msg)
     assert.match(replies[0], expected, msg)
   }
   assert.match((await send('/模拟抽卡帮助', true))[0], /祈愿单抽/)
-  assert.match((await send('祈愿单抽', true))[0], /角色池/)
-  assert.deepEqual(await send('#抽卡记录'), [])
-  assert.deepEqual(await send('#抽卡统计'), [])
+  assert.match((await send('/祈愿单抽', true))[0], /角色池/)
+  assert.deepEqual(await send('/抽卡记录'), [])
+  assert.deepEqual(await send('/抽卡统计'), [])
   await app.unmount('gacha-plugin')
-  assert.deepEqual(await send('#祈愿单抽'), [])
+  assert.deepEqual(await send('/祈愿单抽'), [])
   await app.mount(plugin, undefined, 'gacha-plugin')
-  const afterReload = await send('#祈愿单抽')
+  const afterReload = await send('/祈愿单抽')
   assert.equal(afterReload.length, 1)
   assert.match(afterReload[0], /角色池/)
 })
 
-test('所有指令以 / 为主，旧前缀与无前缀保留同一处理函数', async () => {
+test('所有指令只接受 /，拒绝旧前缀与无前缀', async () => {
   const { load } = sandbox()
   const { help, admin, record, pool, gacha } = await load('model/commands.js')
   const rules = [help, admin, record, pool, gacha].flatMap((p) => p.rule)
@@ -87,7 +87,7 @@ test('所有指令以 / 为主，旧前缀与无前缀保留同一处理函数',
       assert.equal(group.rule.length, commands.length)
       commands.forEach((cmd, index) => {
         const msg = prefix + cmd
-        assert.equal(rules.find((r) => r.reg.test(msg)), group.rule[index], msg)
+        assert.equal(rules.find((r) => r.reg.test(msg)), prefix === "/" ? group.rule[index] : undefined, msg)
       })
     }
     for (const cmd of ['抽卡记录', '抽卡统计', '抽卡历史', '抽卡', '单抽', '十连', '卡池', '定轨', '欧皇榜', '百连', '祈愿分析', '祈愿记录链接', '祈愿卡池历史', '祈愿十连记录', '祈愿出金了']) {
@@ -220,14 +220,14 @@ async function checkCommands(t, legacy) {
       for (const [names, expected] of cases) {
         for (const name of names.split(' ')) {
           const short = !/^(祈愿|抽卡插件|模拟抽卡)/.test(name)
-          await run(host, prefix + name, short && !legacy ? null : expected)
+          await run(host, prefix + name, prefix !== '/' || (short && !legacy) ? null : expected)
         }
       }
       await run(host, prefix + '祈愿\n单抽', null)
-      await run(host, prefix + '祈愿 十连 武器', ['weapon', 10])
+      await run(host, prefix + '祈愿 十连 武器', prefix === '/' ? ['weapon', 10] : null)
       await run(host, prefix + '抽卡 记录', null)
       await run(host, prefix + '抽卡 统计', null)
-      await run(host, prefix + '抽卡 武器', legacy ? ['weapon', 10] : null)
+      await run(host, prefix + '抽卡 武器', prefix === '/' && legacy ? ['weapon', 10] : null)
     }
   }
 }

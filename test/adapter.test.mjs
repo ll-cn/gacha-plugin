@@ -26,7 +26,7 @@ test('ALemonJS 仅采纳群事件中的管理身份，并保留框架识别的�
   }
   assert.match((await send({ Role: 'member', IsAdmin: true }))[0], /权限/)
   assert.match((await send({ Role: 'admin' }, true))[0], /权限/)
-  assert.match((await send({ Role: 'admin' }, false, '#抽卡插件更新'))[0], /主人/)
+  assert.match((await send({ Role: 'admin' }, false, '/抽卡插件更新'))[0], /主人/)
   assert.match((await send({ IsMaster: true }, false, '/祈愿百连'))[0], /100 连/)
 })
 
