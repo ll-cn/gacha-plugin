@@ -1,0 +1,49 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "process",
+      "command": "yarn",
+      "args": [
+        "run",
+        "build"
+      ],
+      "windows": {
+        "command": "yarn.cmd"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "typecheck",
+      "type": "process",
+      "command": "yarn",
+      "args": [
+        "run",
+        "typecheck"
+      ],
+      "windows": {
+        "command": "yarn.cmd"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "test",
+      "type": "process",
+      "command": "yarn",
+      "args": [
+        "run",
+        "test"
+      ],
+      "windows": {
+        "command": "yarn.cmd"
+      },
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

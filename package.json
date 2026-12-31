@@ -6,14 +6,6 @@
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
-  "exports": {
-    ".": {
-      "import": "./lib/index.js",
-      "require": "./lib/index.js"
-    },
-    "./package": "./package.json",
-    "./*": "./*"
-  },
   "files": [
     "lib",
     "model",
@@ -24,16 +16,25 @@
     "README.md",
     "guoba.support.js"
   ],
-  "dependencies": {
-    "art-template": "^4.13.2",
-    "sharp": "^0.35.0",
-    "yaml": "^2.9.1"
+  "exports": {
+    ".": {
+      "import": "./lib/index.js",
+      "require": "./lib/index.js"
+    },
+    "./package": "./package.json",
+    "./*": "./*"
   },
-  "optionalDependencies": {
-    "@pixel.js/shotium": "^0.12.4"
+  "scripts": {
+    "build": "lvy build",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build"
   },
-  "peerDependencies": {
-    "alemonjs": ">=2.1.100"
+  "devDependencies": {
+    "@types/node": "^22",
+    "alemonjs": "2.1.150",
+    "lvyjs": "0.4.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "keywords": [
     "alemonjs",
@@ -42,28 +43,28 @@
     "抽卡",
     "原神"
   ],
-  "engines": {
-    "node": ">=18"
+  "bugs": {
+    "url": "https://github.com/ll-cn/gacha-plugin/issues"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/ll-cn/gacha-plugin.git"
   },
-  "bugs": {
-    "url": "https://github.com/ll-cn/gacha-plugin/issues"
-  },
   "homepage": "https://github.com/ll-cn/gacha-plugin#readme",
-  "devDependencies": {
-    "@types/node": "^22",
-    "alemonjs": "2.1.148",
-    "lvyjs": "0.4.0",
-    "typescript": "npm:@typescript/typescript6@6.0.2"
+  "engines": {
+    "node": ">=18"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit",
-    "build": "lvy build",
-    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs",
-    "prepack": "npm run build"
+  "packageManager": "yarn@1.22.22",
+  "dependencies": {
+    "art-template": "^4.13.2",
+    "sharp": "^0.35.0",
+    "yaml": "^2.9.1"
+  },
+  "peerDependencies": {
+    "alemonjs": ">=2.1.100"
+  },
+  "optionalDependencies": {
+    "@pixel.js/shotium": "^0.12.4"
   },
   "overrides": {
     "lvyjs": {

@@ -911,10 +911,10 @@ agent-base@9.0.1:
   resolved "https://registry.npmmirror.com/agent-base/-/agent-base-9.0.1.tgz#62c157907a827b0437ab260c5fbc0b020751fd50"
   integrity sha512-X+DyIGm74CngI4yfZLr3L5Ck5SoH2ItAXirT5iqP92UckAY4pCeTwRDTX+RclaCtO7WkTMP+OcHIHQ4qcDxPeA==
 
-alemonjs@2.1.148:
-  version "2.1.148"
-  resolved "https://registry.npmmirror.com/alemonjs/-/alemonjs-2.1.148.tgz#6f5879fc6927f56c660f5321121bdaa4f5411d49"
-  integrity sha512-UMXPpspr9HmiGo8Vy9ljiIuEM2a8PvT/1l6AYFe5tlsgrR2tAGXq2+c71hro5W9qfPmYGghJ1rLEje7Q6Y3lAg==
+alemonjs@2.1.150:
+  version "2.1.150"
+  resolved "https://registry.npmjs.org/alemonjs/-/alemonjs-2.1.150.tgz#0ac47d9a3480f977e65994a182de77acc18cfda5"
+  integrity sha512-TkLBqR6PBUMrVKa6y6be5gWqBLczBs9uFhPRdwJAG9Zz8O4N1mGuI0SEzqrTJOutJVIQduOu9VGzdt4uqg5gdQ==
   dependencies:
     "@koa/cors" "^5.0.0"
     "@napi-rs/canvas" "0.1.80"
