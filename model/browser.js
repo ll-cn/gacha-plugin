@@ -1,3 +1,4 @@
+import { imageSizeFromFile } from 'image-size/fromFile'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import fs from 'node:fs'
@@ -247,16 +248,25 @@ async function renderByShotium(htmlFile, quality) {
   return null
 }
 
-/** 统一重编码：4:4:4 保住彩色细节，轻微锐化抵消聊天窗口缩放的发虚 */
-async function polish(img, quality) {
+// 浏览器截图带白边，裁掉后以 4:4:4 JPEG 输出。Shotium 已直接输出 JPEG。
+let runtime
+async function cropScreenshot(file, quality) {
+  runtime ??= require('wasm-vips')().then(vips => {
+    vips.concurrency(2)
+    return vips
+  })
+  const vips = await runtime
+  const image = vips.Image.newFromBuffer(await fs.promises.readFile(file))
+  let cropped, polished
   try {
-    const sharp = require('sharp')
-    return await sharp(img)
-      .sharpen({ sigma: 0.7 })
-      .jpeg({ quality, chromaSubsampling: '4:4:4' })
-      .toBuffer()
-  } catch {
-    return img
+    const { left, top, width, height } = image.findTrim({ background: [255, 255, 255], threshold: 6 })
+    if (width && height) cropped = image.crop(left, top, width, height)
+    polished = (cropped || image).sharpen({ sigma: 0.7 })
+    return Buffer.from(polished.writeToBuffer('.jpg', { Q: quality, subsample_mode: 'off' }))
+  } finally {
+    polished?.delete()
+    cropped?.delete()
+    image.delete()
   }
 }
 
@@ -270,7 +280,8 @@ async function checkArtwork(payload) {
     if (!checked.has(url)) {
       checked.set(url, (async () => {
         try {
-          await require('sharp')(fileURLToPath(url)).metadata()
+          const { width, height } = await imageSizeFromFile(fileURLToPath(url))
+          if (!width || !height) return ''
           return url
         } catch {
           return ''
@@ -319,13 +330,11 @@ export async function renderTemplate(name, payload) {
   try {
     // ① shotium：进程内渲染，不依赖系统浏览器（云崽那边也是用这个）
     const quick = await renderByShotium(htmlFile, payload.quality ?? 90)
-    if (quick) return await polish(quick, payload.quality ?? 90)
+    if (quick) return quick
 
     // ② 浏览器无头截图兜底
-    const sharp = require('sharp')
     await shot(htmlFile, pngFile, payload.cssZoom ?? 2)
-    const img = await sharp(pngFile).trim({ background: '#ffffff', threshold: 6 }).toBuffer()
-    return await polish(img, payload.quality ?? 90)
+    return await cropScreenshot(pngFile, payload.quality ?? 90)
   } finally {
     for (const f of [htmlFile, pngFile]) {
       try {
