@@ -1,6 +1,6 @@
 {
   "name": "gacha-plugin",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "原神模拟抽卡",
   "author": "ll-cn",
   "license": "MIT",
@@ -25,6 +25,7 @@
     "./*": "./*"
   },
   "scripts": {
+    "release": "npx --yes --package=alemonjs@2.1.154 alemonc publish --no-tag",
     "typecheck": "tsc --noEmit",
     "test": "npm run typecheck && npm run build && node --test test/*.test.mjs"
   },
@@ -48,7 +49,8 @@
   },
   "dependencies": {
     "art-template": "^4.13.2",
-    "sharp": "^0.35.0",
+    "image-size": "2.0.4",
+    "wasm-vips": "0.0.20",
     "yaml": "^2.9.1"
   },
   "peerDependencies": {
@@ -62,5 +64,5 @@
       "typescript": "7.0.2"
     }
   },
-  "gitHead": "8d5c39c9e328bff886f26f38caef0912bce2dacf"
+  "gitHead": "0eca96879be3610b45b018f39a1660b168ea90b6"
 }
